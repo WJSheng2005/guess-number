@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>猜数字 · 手机数位推理</title>
+  <meta name="description" content="专为手机设计的猜数字推理游戏：支持3-6位（主打4位、5位）与多档难度，严格不重复且首位非0，每次反馈数字正确数量及数字和位置均正确数量。" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="猜数字" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --primary-border: rgba(37, 99, 235, 0.3);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --success-border: rgba(5, 150, 105, 0.34);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --warning-border: rgba(217, 119, 6, 0.34);
+      --error: #dc2626;
+      --error-soft: rgba(220, 38, 38, 0.1);
+      --error-border: rgba(220, 38, 38, 0.3);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-sheet: 0 -10px 32px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --surface: #111827;
+        --subtle: #1e293b;
+        --hover: #283548;
+        --border: #334155;
+        --border-soft: #1f2937;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --primary-soft: rgba(59, 130, 246, 0.16);
+        --primary-border: rgba(59, 130, 246, 0.38);
+        --success: #34d399;
+        --success-soft: rgba(52, 211, 153, 0.14);
+        --success-border: rgba(52, 211, 153, 0.35);
+        --warning: #fbbf24;
+        --warning-soft: rgba(251, 191, 36, 0.14);
+        --warning-border: rgba(251, 191, 36, 0.35);
+        --error: #f87171;
+        --error-soft: rgba(248, 113, 113, 0.14);
+        --error-border: rgba(248, 113, 113, 0.35);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-sheet: 0 -12px 36px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --subtle: #1e293b;
+      --hover: #283548;
+      --border: #334155;
+      --border-soft: #1f2937;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(59, 130, 246, 0.38);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --success-border: rgba(52, 211, 153, 0.35);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.14);
+      --warning-border: rgba(251, 191, 36, 0.35);
+      --error: #f87171;
+      --error-soft: rgba(248, 113, 113, 0.14);
+      --error-border: rgba(248, 113, 113, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-sheet: 0 -12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Shell */
+    .app-shell {
+      height: 100dvh;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        border-left: 1px solid var(--border-soft);
+        border-right: 1px solid var(--border-soft);
+      }
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .diff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 120ms ease;
+    }
+
+    .diff-pill:hover { background: var(--hover); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .icon-btn:hover { background: var(--hover); color: var(--fg); }
+
+    .restart-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--fg);
+      transition: background 120ms ease;
+    }
+
+    .restart-btn:hover { background: var(--hover); }
+
+    /* Status Strip */
+    .status-strip {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .status-strong {
+      color: var(--fg);
+      font-weight: 600;
+    }
+
+    .sep { opacity: 0.35; }
+
+    .link-btn {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .link-btn:hover { color: var(--fg); }
+    .link-btn.danger { color: var(--error); font-weight: 600; }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border-soft);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 200ms ease, background 200ms ease;
+    }
+
+    /* Main Scrollable Area */
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 8px;
+      overflow-y: auto;
+    }
+
+    /* Cards & Banners */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .subcard {
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .result-banner {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: popIn 180ms ease-out;
+    }
+
+    .result-banner.won {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .result-banner.lost {
+      background: var(--error-soft);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    .result-banner.revealed {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .result-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .result-secret {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      flex-shrink: 0;
+    }
+
+    .result-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-fg);
+      transition: opacity 120ms ease, transform 80ms ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { opacity: 0.94; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-secondary {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      transition: background 120ms ease;
+    }
+
+    .btn-secondary:hover { background: var(--hover); }
+    .flex-1 { flex: 1; }
+
+    /* Custom Setup */
+    .custom-view {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: popIn 180ms ease-out;
+    }
+
+    .tag-primary {
+      display: inline-block;
+      width: fit-content;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+    }
+
+    /* History Section */
+    .history-section {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: 22px 1fr 60px 76px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-header {
+      padding: 0 6px 8px;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+
+    .text-center { text-align: center; }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 0;
+    }
+
+    .welcome-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .welcome-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .quick-switch {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--primary);
+    }
+
+    .quick-switch:hover { text-decoration: underline; }
+
+    .muted-copy {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .muted-copy strong { color: var(--fg); font-weight: 600; }
+
+    .example-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .example-top .mono { color: var(--fg); }
+
+    .example-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .example-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+
+    .example-chip strong { font-size: 14px; }
+
+    .chip-warn {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .chip-ok {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .history-row {
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .history-row:last-child { border-bottom: none; }
+    .history-row.latest { animation: popIn 180ms ease-out; }
+
+    .row-index {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .guess-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .guess-tiles-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+      transition: opacity 120ms ease;
+    }
+
+    .guess-tiles-btn:hover { opacity: 0.78; }
+
+    .tile {
+      width: 28px;
+      height: 32px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg);
+    }
+
+    .tile.sm { width: 26px; height: 32px; font-size: 14px; }
+    .tile.xs { width: 24px; height: 28px; font-size: 12px; }
+
+    .pips-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-left: 2px;
+    }
+
+    .pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      opacity: 0.55;
+    }
+
+    .pip.exact { background: var(--success); opacity: 1; }
+    .pip.digit-only {
+      background: transparent;
+      border: 1.5px solid var(--warning);
+      opacity: 1;
+    }
+
+    .metric-cell {
+      display: flex;
+      justify-content: center;
+    }
+
+    .metric-badge {
+      min-width: 44px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      border: 1px solid var(--border-soft);
+      background: var(--subtle);
+      color: var(--muted);
+    }
+
+    .metric-badge.active {
+      border-color: var(--border);
+      color: var(--fg);
+    }
+
+    .metric-badge.warn {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+      font-weight: 700;
+    }
+
+    .metric-badge.ok {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    /* Bottom Dock */
+    .dock {
+      flex-shrink: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slots-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slots-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .digit-slot {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      font-size: 24px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 130ms ease, box-shadow 130ms ease, background 130ms ease;
+    }
+
+    .digit-slot.len-5 { width: 48px; height: 52px; font-size: 22px; }
+    .digit-slot.len-6 { width: 44px; height: 48px; font-size: 20px; }
+
+    .digit-slot.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .digit-slot.filled { border-color: var(--muted); }
+    .digit-slot.won {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .digit-slot.lost {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .feedback-line {
+      text-align: center;
+      font-size: 12px;
+      min-height: 18px;
+      color: var(--muted);
+    }
+
+    .feedback-line.error { color: var(--error); font-weight: 500; }
+    .feedback-line.success { color: var(--success); font-weight: 500; }
+    .feedback-line.primary { color: var(--primary); font-weight: 500; }
+
+    /* Keypad Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+    }
+
+    .seg-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--fg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ghost-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .ghost-btn:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .ghost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Keypad */
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .num-key {
+      position: relative;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: background 100ms ease, transform 80ms ease, opacity 120ms ease;
+    }
+
+    .num-key:hover:not(:disabled):not(.key-blocked) { background: var(--hover); }
+    .num-key:active:not(:disabled):not(.key-blocked) { transform: scale(0.95); }
+
+    .num-key:disabled,
+    .num-key.key-blocked {
+      opacity: 0.34;
+      background: var(--subtle);
+    }
+
+    .num-key:disabled { cursor: not-allowed; }
+
+    .num-key[data-mark="excluded"] {
+      color: var(--muted);
+      border-style: dashed;
+      background: var(--subtle);
+    }
+
+    .num-key[data-mark="excluded"] .key-label {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+
+    .num-key[data-mark="confirmed"] {
+      border-color: var(--success-border);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .key-badge {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 12px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 4fr 8fr;
+      gap: 8px;
+    }
+
+    .back-btn {
+      height: 48px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 100ms ease, transform 80ms ease;
+    }
+
+    .back-btn:hover:not(:disabled) { background: var(--hover); }
+    .back-btn:active:not(:disabled) { transform: scale(0.96); }
+    .back-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .submit-btn {
+      height: 48px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-fg);
+      transition: opacity 120ms ease, transform 80ms ease;
+    }
+
+    .submit-btn:hover:not(:disabled) { opacity: 0.95; }
+    .submit-btn:active:not(:disabled) { transform: scale(0.98); }
+    .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Bottom Sheet Modals */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 520px) {
+      .sheet-backdrop { align-items: center; }
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      box-shadow: var(--shadow-sheet);
+      padding: 18px 18px max(20px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: popIn 180ms ease-out;
+    }
+
+    @media (min-width: 520px) {
+      .sheet-panel {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+      }
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .sheet-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sheet-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .sheet-label { font-weight: 600; color: var(--fg); }
+    .sheet-hint { color: var(--muted); }
+
+    .opt-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .opt-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    .option-card {
+      background: var(--subtle);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .option-card.left { align-items: flex-start; text-align: left; padding: 10px 12px; }
+
+    .option-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .opt-main { font-size: 15px; font-weight: 700; color: var(--fg); }
+    .opt-title { font-size: 12px; font-weight: 600; color: var(--fg); }
+    .opt-sub { font-size: 12px; color: var(--muted); }
+    .opt-sub.hot { color: var(--primary); font-weight: 500; }
+
+    .full-cta {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .rule-list p { margin: 4px 0 0; }
+    .rule-list strong { color: var(--fg); }
+
+    .rule-example-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+    }
+
+    .stats-num { font-size: 18px; font-weight: 700; color: var(--fg); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    .animate-shake { animation: shake 260ms ease-in-out; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popDigit {
+      0% { transform: scale(0.84); }
+      65% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .animate-digit { animation: popDigit 140ms ease-out; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 class="app-title">猜数字</h1>
+        <button id="openDifficultyBtn" type="button" class="diff-pill" aria-label="选择位数和难度">
+          <span id="headerDifficultyText">4位 · 标准</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切换明暗主题" title="切换明暗主题">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="openRulesBtn" type="button" class="icon-btn" aria-label="玩法说明" title="玩法说明">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
+        <button id="openStatsBtn" type="button" class="icon-btn" aria-label="战绩统计" title="战绩统计">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+
+        <button id="restartBtn" type="button" class="restart-btn">新局</button>
+      </div>
+    </header>
+
+    <!-- Status Strip -->
+    <div class="status-strip">
+      <div class="status-row">
+        <div class="status-group">
+          <span id="attemptStatus" class="mono status-strong">第 0 / 8 次</span>
+          <span class="sep">|</span>
+          <span id="timerText" class="mono">00:00</span>
+        </div>
+        <div class="status-group">
+          <span>不重复 · 首位非 0</span>
+          <button id="revealBtn" type="button" class="link-btn">看答案</button>
+        </div>
+      </div>
+      <div id="attemptBarWrap" class="progress-track">
+        <div id="attemptBarFill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Feed -->
+    <main class="main-area">
+      <!-- Result Banner -->
+      <section id="resultBanner" class="hidden result-banner" aria-live="polite">
+        <div class="result-top">
+          <div>
+            <h2 id="resultTitle" class="result-title"></h2>
+            <p id="resultSubtitle" class="result-sub"></p>
+          </div>
+          <div id="resultSecret" class="mono result-secret"></div>
+        </div>
+        <div class="result-btns">
+          <button id="playAgainBtn" type="button" class="btn-primary flex-1">再来一局</button>
+          <button id="shareResultBtn" type="button" class="btn-secondary">复制战绩</button>
+          <button id="changeDiffResultBtn" type="button" class="btn-secondary">换难度</button>
+        </div>
+      </section>
+
+      <!-- Custom Secret Setup -->
+      <section id="customSetupView" class="hidden card custom-view">
+        <span class="tag-primary">好友出题模式</span>
+        <div>
+          <h2 class="sheet-title">请秘密输入 <span id="customLenTitle">4</span> 位谜底</h2>
+          <p class="muted-copy" style="margin: 6px 0 0;">
+            首位不能为 0，且每位数字不能重复。锁定后将自动隐藏谜底，把手机交给对方来猜。
+          </p>
+        </div>
+        <div class="status-row">
+          <button id="toggleCustomMaskBtn" type="button" class="btn-secondary" style="height:32px;">显示数字</button>
+          <span class="sheet-hint">用下方键盘输入</span>
+        </div>
+      </section>
+
+      <!-- Guess History -->
+      <section id="historySection" class="history-section">
+        <div id="historyHeader" class="hidden history-grid history-header">
+          <span>#</span>
+          <span>猜测数字</span>
+          <span class="text-center">数字正确</span>
+          <span class="text-center">数字和位置</span>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <div class="card">
+            <div class="welcome-head">
+              <span id="welcomeTitle" class="welcome-title">准备就绪 · 4位标准</span>
+              <button id="quickSwitchLenBtn" type="button" class="quick-switch">切换 5 位 →</button>
+            </div>
+            <p class="muted-copy">
+              系统已想好一个 <strong id="welcomeRuleLen">4位</strong> 数字（<strong>互不重复、首位非 0</strong>）。每次猜测后，会告诉你两项线索：
+            </p>
+            <div class="subcard">
+              <div class="example-top">
+                <span>反馈示例</span>
+                <span id="examplePairText" class="mono">谜底 1234 · 猜 1245</span>
+              </div>
+              <div class="example-grid">
+                <div class="example-chip chip-warn">
+                  <span>数字正确</span>
+                  <strong id="exampleDigitCount" class="mono">3</strong>
+                </div>
+                <div class="example-chip chip-ok">
+                  <span>位置均对</span>
+                  <strong id="exampleExactCount" class="mono">2</strong>
+                </div>
+              </div>
+              <p id="exampleExplainText" class="muted-copy" style="margin:0;">
+                1、2、4 共 3 个数字在谜底中；其中 1、2 的位置也完全正确。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <ol id="historyList" class="hidden history-list" aria-label="猜测记录列表"></ol>
+      </section>
+    </main>
+
+    <!-- Bottom Thumb Dock -->
+    <footer class="dock">
+      <div class="slots-wrap">
+        <div id="slotsContainer" class="slots-row" role="group" aria-label="数字输入槽"></div>
+        <div id="inputFeedback" class="feedback-line">首位不能为 0，点击下方数字输入</div>
+      </div>
+
+      <div class="toolbar">
+        <div class="seg-control" role="tablist" aria-label="键盘模式">
+          <button id="keyModeInputBtn" type="button" role="tab" aria-selected="true" class="seg-btn active">输入数字</button>
+          <button id="keyModeMarkBtn" type="button" role="tab" aria-selected="false" class="seg-btn">推理标记</button>
+        </div>
+        <div class="toolbar-right">
+          <button id="clearMarksBtn" type="button" class="hidden ghost-btn">清标记</button>
+          <button id="clearInputBtn" type="button" class="ghost-btn">清空输入</button>
+        </div>
+      </div>
+
+      <div id="keypadGrid" class="keypad-grid" aria-label="数字键盘">
+        <button type="button" data-digit="1" class="num-key mono"><span class="key-label">1</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="2" class="num-key mono"><span class="key-label">2</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="3" class="num-key mono"><span class="key-label">3</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="4" class="num-key mono"><span class="key-label">4</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="5" class="num-key mono"><span class="key-label">5</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="6" class="num-key mono"><span class="key-label">6</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="7" class="num-key mono"><span class="key-label">7</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="8" class="num-key mono"><span class="key-label">8</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="9" class="num-key mono"><span class="key-label">9</span><span class="key-badge"></span></button>
+        <button type="button" data-digit="0" class="num-key mono"><span class="key-label">0</span><span class="key-badge"></span></button>
+      </div>
+
+      <div class="action-row">
+        <button id="backspaceBtn" type="button" class="back-btn" aria-label="退格删除">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+            <line x1="18" y1="9" x2="12" y2="15"></line>
+            <line x1="12" y1="9" x2="18" y2="15"></line>
+          </svg>
+          退格
+        </button>
+        <button id="primaryActionBtn" type="button" disabled class="submit-btn">提交猜测</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Difficulty Sheet -->
+  <div id="difficultySheet" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="diffSheetTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="diffSheetTitle" class="sheet-title">选择位数与难度</h2>
+        <button id="closeDifficultyBtn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label-row">
+          <span class="sheet-label">数字位数</span>
+          <span class="sheet-hint">4 位和 5 位最常见</span>
+        </div>
+        <div id="sheetDigitOptions" class="opt-grid-4"></div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">挑战难度</div>
+        <div id="sheetTierOptions" class="opt-grid-3"></div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">出题方式</div>
+        <div class="opt-grid-2">
+          <button type="button" data-source="auto" class="source-opt option-card left">
+            <span class="opt-title">系统随机出题</span>
+            <span class="opt-sub">单人随时开玩</span>
+          </button>
+          <button type="button" data-source="custom" class="source-opt option-card left">
+            <span class="opt-title">好友自定谜底</span>
+            <span class="opt-sub">两人轮流互猜</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="applyDifficultyBtn" type="button" class="full-cta">应用并开始新局</button>
+    </div>
+  </div>
+
+  <!-- Rules Sheet -->
+  <div id="rulesSheet" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesSheetTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="rulesSheetTitle" class="sheet-title">玩法规则</h2>
+        <button id="closeRulesBtn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="rule-list">
+        <div class="subcard">
+          <strong>1. 数字条件</strong>
+          <p>• 可选 3、4、5、6 位数字（最常见为 4 位和 5 位）。</p>
+          <p>• 所有数字<strong>互不重复</strong>，且<strong>首位不能是 0</strong>。</p>
+        </div>
+
+        <div class="subcard">
+          <strong>2. 每次反馈的两项信息</strong>
+          <p>• <strong>数字正确</strong>：你猜的数字中，一共有几个存在于谜底里（不看位置）。</p>
+          <p>• <strong>数字和位置均正确</strong>：其中有几个不仅数字对，所在位置也完全正确。</p>
+          <div class="rule-example-box">
+            <div class="mono" style="color:var(--fg);">例：谜底 50819，猜 58029</div>
+            <p>→ 数字正确：<strong class="mono" style="color:var(--warning);">4</strong>（5、8、0、9 都在谜底里）</p>
+            <p>→ 数字和位置均正确：<strong class="mono" style="color:var(--success);">2</strong>（5 和 9 位置也完全对）</p>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <strong>3. 手机推理技巧</strong>
+          <p>• 点击键盘上方<strong>「推理标记」</strong>，可直接在数字键上切换「排除 ✕ / 锁定 ✓」。</p>
+          <p>• 点击历史记录中的任意数字，可一键填入输入框微调。</p>
+          <p>• 小圆点仅统计个数（实心绿 = 位置均对，空心黄 = 仅数字对），不代表位置。</p>
+        </div>
+      </div>
+
+      <button id="gotItRulesBtn" type="button" class="full-cta">知道了，继续游戏</button>
+    </div>
+  </div>
+
+  <!-- Stats Sheet -->
+  <div id="statsSheet" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="statsSheetTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="statsSheetTitle" class="sheet-title">战绩统计</h2>
+        <button id="closeStatsBtn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+
+      <div id="statsSummaryGrid" class="opt-grid-3"></div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">按位数统计（系统出题）</div>
+        <div id="statsByLengthList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <div class="status-row">
+        <button id="resetStatsBtn" type="button" class="ghost-btn">清空历史统计</button>
+        <button id="closeStatsFooterBtn" type="button" class="btn-secondary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'mobile_guess_digits_web_v1';
+
+      const DIGIT_CONFIGS = {
+        3: { label: '3位', tag: '入门', limits: { casual: null, standard: 7, master: 5 }, example: { secret: '123', guess: '135', digits: 2, exact: 1, explain: '1、3 共 2 个数字在谜底中；其中 1 的位置也完全正确。' } },
+        4: { label: '4位', tag: '常用', limits: { casual: null, standard: 8, master: 7 }, example: { secret: '1234', guess: '1245', digits: 3, exact: 2, explain: '1、2、4 共 3 个数字在谜底中；其中 1、2 的位置也完全正确。' } },
+        5: { label: '5位', tag: '常用', limits: { casual: null, standard: 10, master: 8 }, example: { secret: '12345', guess: '12459', digits: 4, exact: 2, explain: '1、2、4、5 共 4 个数字在谜底中；其中 1、2 的位置也完全正确。' } },
+        6: { label: '6位', tag: '进阶', limits: { casual: null, standard: 12, master: 10 }, example: { secret: '123456', guess: '124569', digits: 5, exact: 2, explain: '1、2、4、5、6 共 5 个数字在谜底中；其中 1、2 的位置也完全正确。' } }
+      };
+
+      const TIER_LABELS = {
+        casual: { name: '休闲' },
+        standard: { name: '标准' },
+        master: { name: '大师' }
+      };
+
+      const state = {
+        length: 4,
+        tier: 'standard',
+        source: 'auto',
+        theme: null,
+
+        draftLength: 4,
+        draftTier: 'standard',
+        draftSource: 'auto',
+
+        phase: 'playing',
+        secret: '',
+        slots: [],
+        activeSlot: 0,
+        customMasked: true,
+
+        keyMode: 'input',
+        marks: Array(10).fill('none'),
+
+        history: [],
+        confirmReveal: false,
+        confirmResetStats: false,
+
+        elapsedSeconds: 0,
+        timerRunning: false,
+        timerId: null,
+
+        stats: {
+          byLength: {
+            3: { played: 0, wins: 0, best: null },
+            4: { played: 0, wins: 0, best: null },
+            5: { played: 0, wins: 0, best: null },
+            6: { played: 0, wins: 0, best: null }
+          },
+          streak: 0,
+          maxStreak: 0
+        }
+      };
+
+      const el = {
+        openDifficultyBtn: document.getElementById('openDifficultyBtn'),
+        headerDifficultyText: document.getElementById('headerDifficultyText'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeIcon: document.getElementById('themeIcon'),
+        openRulesBtn: document.getElementById('openRulesBtn'),
+        openStatsBtn: document.getElementById('openStatsBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+
+        attemptStatus: document.getElementById('attemptStatus'),
+        timerText: document.getElementById('timerText'),
+        revealBtn: document.getElementById('revealBtn'),
+        attemptBarWrap: document.getElementById('attemptBarWrap'),
+        attemptBarFill: document.getElementById('attemptBarFill'),
+
+        resultBanner: document.getElementById('resultBanner'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultSubtitle: document.getElementById('resultSubtitle'),
+        resultSecret: document.getElementById('resultSecret'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        shareResultBtn: document.getElementById('shareResultBtn'),
+        changeDiffResultBtn: document.getElementById('changeDiffResultBtn'),
+
+        customSetupView: document.getElementById('customSetupView'),
+        customLenTitle: document.getElementById('customLenTitle'),
+        toggleCustomMaskBtn: document.getElementById('toggleCustomMaskBtn'),
+
+        historySection: document.getElementById('historySection'),
+        historyHeader: document.getElementById('historyHeader'),
+        emptyState: document.getElementById('emptyState'),
+        welcomeTitle: document.getElementById('welcomeTitle'),
+        quickSwitchLenBtn: document.getElementById('quickSwitchLenBtn'),
+        welcomeRuleLen: document.getElementById('welcomeRuleLen'),
+        examplePairText: document.getElementById('examplePairText'),
+        exampleDigitCount: document.getElementById('exampleDigitCount'),
+        exampleExactCount: document.getElementById('exampleExactCount'),
+        exampleExplainText: document.getElementById('exampleExplainText'),
+        historyList: document.getElementById('historyList'),
+
+        slotsContainer: document.getElementById('slotsContainer'),
+        inputFeedback: document.getElementById('inputFeedback'),
+        keyModeInputBtn: document.getElementById('keyModeInputBtn'),
+        keyModeMarkBtn: document.getElementById('keyModeMarkBtn'),
+        clearMarksBtn: document.getElementById('clearMarksBtn'),
+        clearInputBtn: document.getElementById('clearInputBtn'),
+        keypadGrid: document.getElementById('keypadGrid'),
+        backspaceBtn: document.getElementById('backspaceBtn'),
+        primaryActionBtn: document.getElementById('primaryActionBtn'),
+
+        difficultySheet: document.getElementById('difficultySheet'),
+        closeDifficultyBtn: document.getElementById('closeDifficultyBtn'),
+        sheetDigitOptions: document.getElementById('sheetDigitOptions'),
+        sheetTierOptions: document.getElementById('sheetTierOptions'),
+        applyDifficultyBtn: document.getElementById('applyDifficultyBtn'),
+
+        rulesSheet: document.getElementById('rulesSheet'),
+        closeRulesBtn: document.getElementById('closeRulesBtn'),
+        gotItRulesBtn: document.getElementById('gotItRulesBtn'),
+
+        statsSheet: document.getElementById('statsSheet'),
+        closeStatsBtn: document.getElementById('closeStatsBtn'),
+        closeStatsFooterBtn: document.getElementById('closeStatsFooterBtn'),
+        statsSummaryGrid: document.getElementById('statsSummaryGrid'),
+        statsByLengthList: document.getElementById('statsByLengthList'),
+        resetStatsBtn: document.getElementById('resetStatsBtn')
+      };
+
+      function getMaxAttempts(length = state.length, tier = state.tier) {
+        return DIGIT_CONFIGS[length].limits[tier];
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function isDarkActive() {
+        if (state.theme === 'dark') return true;
+        if (state.theme === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      function applyTheme() {
+        if (state.theme) {
+          document.documentElement.setAttribute('data-theme', state.theme);
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+        }
+        const dark = isDarkActive();
+        el.themeIcon.innerHTML = dark
+          ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+
+      function loadStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved.length && DIGIT_CONFIGS[saved.length]) state.length = saved.length;
+          if (saved.tier && TIER_LABELS[saved.tier]) state.tier = saved.tier;
+          if (saved.theme === 'light' || saved.theme === 'dark') state.theme = saved.theme;
+          if (saved.stats && saved.stats.byLength) {
+            for (const len of [3, 4, 5, 6]) {
+              const s = saved.stats.byLength[len];
+              if (s) {
+                state.stats.byLength[len] = {
+                  played: Number(s.played) || 0,
+                  wins: Number(s.wins) || 0,
+                  best: typeof s.best === 'number' ? s.best : null
+                };
+              }
+            }
+            state.stats.streak = Number(saved.stats.streak) || 0;
+            state.stats.maxStreak = Number(saved.stats.maxStreak) || 0;
+          }
+        } catch (_) {}
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            length: state.length,
+            tier: state.tier,
+            theme: state.theme,
+            stats: state.stats
+          }));
+        } catch (_) {}
+      }
+
+      function stopTimer() {
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        state.timerRunning = false;
+      }
+
+      function startTimerIfNeeded() {
+        if (state.timerRunning || state.phase !== 'playing') return;
+        state.timerRunning = true;
+        state.timerId = setInterval(() => {
+          state.elapsedSeconds += 1;
+          el.timerText.textContent = formatTime(state.elapsedSeconds);
+        }, 1000);
+      }
+
+      function generateSecret(length) {
+        const firstPool = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        const firstDigit = firstPool[Math.floor(Math.random() * firstPool.length)];
+        const restPool = ['0', ...firstPool.filter(d => d !== firstDigit)];
+        const result = [firstDigit];
+        for (let i = 1; i < length; i++) {
+          result.push(restPool.splice(Math.floor(Math.random() * restPool.length), 1)[0]);
+        }
+        return result.join('');
+      }
+
+      function evaluateGuess(secret, guess) {
+        let exactMatches = 0;
+        let digitMatches = 0;
+        for (let i = 0; i < secret.length; i++) {
+          if (guess[i] === secret[i]) exactMatches++;
+          if (secret.includes(guess[i])) digitMatches++;
+        }
+        return { digitMatches, exactMatches };
+      }
+
+      function setFeedback(text, tone = '') {
+        el.inputFeedback.textContent = text;
+        el.inputFeedback.className = tone ? `feedback-line ${tone}` : 'feedback-line';
+      }
+
+      function shakeSlots() {
+        el.slotsContainer.classList.remove('animate-shake');
+        void el.slotsContainer.offsetWidth;
+        el.slotsContainer.classList.add('animate-shake');
+      }
+
+      function findNextEmptySlot(fromIdx) {
+        for (let i = fromIdx + 1; i < state.length; i++) {
+          if (state.slots[i] === '') return i;
+        }
+        for (let i = 0; i < fromIdx; i++) {
+          if (state.slots[i] === '') return i;
+        }
+        return Math.min(fromIdx + 1, state.length - 1);
+      }
+
+      function startNewGame() {
+        stopTimer();
+        state.elapsedSeconds = 0;
+        state.slots = Array(state.length).fill('');
+        state.activeSlot = 0;
+        state.history = [];
+        state.marks = Array(10).fill('none');
+        state.keyMode = 'input';
+        state.confirmReveal = false;
+
+        if (state.source === 'custom') {
+          state.phase = 'setup_custom';
+          state.secret = '';
+          state.customMasked = true;
+          setFeedback(`输入 ${state.length} 位不重复谜底（首位不能为 0）`);
+        } else {
+          state.phase = 'playing';
+          state.secret = generateSecret(state.length);
+          setFeedback('首位不能为 0，点击下方数字输入');
+        }
+
+        saveStorage();
+        renderAll();
+      }
+
+      function isDigitForbiddenForActiveSlot(digit) {
+        if (state.activeSlot === 0 && digit === '0') return 'leading_zero';
+        for (let i = 0; i < state.length; i++) {
+          if (i !== state.activeSlot && state.slots[i] === digit) return 'duplicate';
+        }
+        return null;
+      }
+
+      function handleDigitPress(digit) {
+        if (state.phase !== 'playing' && state.phase !== 'setup_custom') return;
+
+        if (state.keyMode === 'mark' && state.phase === 'playing') {
+          const idx = Number(digit);
+          const order = ['none', 'excluded', 'confirmed'];
+          const next = order[(order.indexOf(state.marks[idx]) + 1) % order.length];
+          state.marks[idx] = next;
+          const label = next === 'excluded'
+            ? `已标记 ${digit} 为排除`
+            : next === 'confirmed'
+              ? `已锁定 ${digit} 为可能数字`
+              : `已取消 ${digit} 的标记`;
+          setFeedback(label, 'primary');
+          renderKeypad();
+          renderToolbar();
+          return;
+        }
+
+        const forbidden = isDigitForbiddenForActiveSlot(digit);
+        if (forbidden === 'leading_zero') {
+          setFeedback('首位不能是 0', 'error');
+          shakeSlots();
+          return;
+        }
+        if (forbidden === 'duplicate') {
+          setFeedback(`数字 ${digit} 已使用，不能重复`, 'error');
+          shakeSlots();
+          return;
+        }
+
+        if (state.phase === 'playing') startTimerIfNeeded();
+
+        const filledIdx = state.activeSlot;
+        state.slots[filledIdx] = digit;
+        state.confirmReveal = false;
+
+        const allFilled = state.slots.every(s => s !== '');
+        if (!allFilled) {
+          state.activeSlot = findNextEmptySlot(filledIdx);
+          setFeedback(state.activeSlot === 0 ? '首位不能是 0' : (state.phase === 'setup_custom' ? '继续输入谜底' : '继续输入剩余数字'));
+        } else {
+          setFeedback(state.phase === 'setup_custom' ? '已填满，点击下方按钮锁定谜底' : '已填满，点击「提交猜测」验证');
+        }
+
+        renderSlots(filledIdx);
+        renderKeypad();
+        renderPrimaryButton();
+        renderRevealButton();
+      }
+
+      function handleBackspace() {
+        if (state.phase !== 'playing' && state.phase !== 'setup_custom') return;
+        if (state.slots[state.activeSlot] !== '') {
+          state.slots[state.activeSlot] = '';
+        } else {
+          for (let i = state.activeSlot - 1; i >= 0; i--) {
+            if (state.slots[i] !== '') {
+              state.activeSlot = i;
+              state.slots[i] = '';
+              break;
+            }
+          }
+        }
+        if (state.activeSlot === 0 && state.slots[0] === '') {
+          setFeedback('首位不能为 0，点击下方数字输入');
+        }
+        renderSlots();
+        renderKeypad();
+        renderPrimaryButton();
+      }
+
+      function handleClearSlots() {
+        if (state.phase !== 'playing' && state.phase !== 'setup_custom') return;
+        state.slots = Array(state.length).fill('');
+        state.activeSlot = 0;
+        setFeedback('已清空，首位不能为 0');
+        renderSlots();
+        renderKeypad();
+        renderPrimaryButton();
+      }
+
+      function recordGameEnd(won) {
+        if (state.source !== 'auto') return;
+        const bucket = state.stats.byLength[state.length];
+        bucket.played += 1;
+        if (won) {
+          bucket.wins += 1;
+          const tries = state.history.length;
+          if (bucket.best === null || tries < bucket.best) bucket.best = tries;
+          state.stats.streak += 1;
+          if (state.stats.streak > state.stats.maxStreak) state.stats.maxStreak = state.stats.streak;
+        } else {
+          state.stats.streak = 0;
+        }
+        saveStorage();
+      }
+
+      function handlePrimaryAction() {
+        if (state.phase === 'setup_custom') {
+          const candidate = state.slots.join('');
+          if (candidate.length !== state.length || state.slots.some(s => s === '')) {
+            setFeedback(`请先输入完整的 ${state.length} 位谜底`, 'error');
+            shakeSlots();
+            return;
+          }
+          if (candidate[0] === '0') {
+            setFeedback('首位不能是 0', 'error');
+            shakeSlots();
+            return;
+          }
+          if (new Set(state.slots).size !== state.length) {
+            setFeedback('各位数字不能重复', 'error');
+            shakeSlots();
+            return;
+          }
+          state.secret = candidate;
+          state.phase = 'playing';
+          state.slots = Array(state.length).fill('');
+          state.activeSlot = 0;
+          state.history = [];
+          state.keyMode = 'input';
+          setFeedback('谜底已锁定隐藏！现在交给对方开始猜', 'success');
+          renderAll();
+          return;
+        }
+
+        if (state.phase !== 'playing') return;
+
+        const guess = state.slots.join('');
+        if (guess.length !== state.length || state.slots.some(s => s === '')) {
+          setFeedback(`请先填满 ${state.length} 位数字`, 'error');
+          shakeSlots();
+          return;
+        }
+        if (guess[0] === '0') {
+          setFeedback('首位不能是 0', 'error');
+          shakeSlots();
+          return;
+        }
+        if (new Set(state.slots).size !== state.length) {
+          setFeedback('数字不能重复', 'error');
+          shakeSlots();
+          return;
+        }
+        if (state.history.some(item => item.guess === guess)) {
+          setFeedback(`已经猜过 ${guess} 了，换一个组合试试`, 'error');
+          shakeSlots();
+          return;
+        }
+
+        startTimerIfNeeded();
+        const { digitMatches, exactMatches } = evaluateGuess(state.secret, guess);
+        const attempt = state.history.length + 1;
+        state.history.unshift({ attempt, guess, digitMatches, exactMatches });
+        state.confirmReveal = false;
+
+        const maxAttempts = getMaxAttempts();
+        if (exactMatches === state.length) {
+          stopTimer();
+          state.phase = 'won';
+          recordGameEnd(true);
+          setFeedback(`破译成功！共猜 ${attempt} 次，用时 ${formatTime(state.elapsedSeconds)}`, 'success');
+        } else if (maxAttempts !== null && attempt >= maxAttempts) {
+          stopTimer();
+          state.phase = 'lost';
+          recordGameEnd(false);
+          setFeedback(`步数已用完，谜底是 ${state.secret}`, 'error');
+        } else {
+          state.slots = Array(state.length).fill('');
+          state.activeSlot = 0;
+          setFeedback(`数字正确 ${digitMatches} 个 · 数字和位置均正确 ${exactMatches} 个`);
+        }
+
+        renderAll();
+      }
+
+      function renderHeaderAndStatus() {
+        const tierName = TIER_LABELS[state.tier].name;
+        const srcSuffix = state.source === 'custom' ? ' · 好友题' : '';
+        el.headerDifficultyText.textContent = `${state.length}位 · ${tierName}${srcSuffix}`;
+
+        const used = state.history.length;
+        const maxAttempts = getMaxAttempts();
+
+        if (maxAttempts === null) {
+          el.attemptStatus.textContent = `已猜 ${used} 次`;
+          el.attemptBarWrap.classList.add('hidden');
+        } else {
+          el.attemptStatus.textContent = `第 ${used} / ${maxAttempts} 次`;
+          el.attemptBarWrap.classList.remove('hidden');
+          const pct = Math.min(100, Math.round((used / maxAttempts) * 100));
+          el.attemptBarFill.style.width = `${pct}%`;
+          if (state.phase === 'won') {
+            el.attemptBarFill.style.background = 'var(--success)';
+          } else if (state.phase === 'lost') {
+            el.attemptBarFill.style.background = 'var(--error)';
+          } else if (maxAttempts - used <= 2) {
+            el.attemptBarFill.style.background = 'var(--warning)';
+          } else {
+            el.attemptBarFill.style.background = 'var(--primary)';
+          }
+        }
+
+        el.timerText.textContent = formatTime(state.elapsedSeconds);
+      }
+
+      function renderRevealButton() {
+        if (state.phase !== 'playing') {
+          el.revealBtn.classList.add('hidden');
+          return;
+        }
+        el.revealBtn.classList.remove('hidden');
+        el.revealBtn.textContent = state.confirmReveal ? '确认揭晓?' : '看答案';
+        el.revealBtn.className = state.confirmReveal ? 'link-btn danger' : 'link-btn';
+      }
+
+      function renderResultBanner() {
+        if (state.phase === 'won') {
+          el.resultBanner.className = 'result-banner won';
+          el.resultTitle.textContent = '破译成功！全部数字与位置正确';
+          const bucket = state.stats.byLength[state.length];
+          const bestInfo = state.source === 'auto' && bucket.best !== null ? ` · ${state.length}位最佳 ${bucket.best} 次` : '';
+          el.resultSubtitle.textContent = `共猜 ${state.history.length} 次 · 用时 ${formatTime(state.elapsedSeconds)}${bestInfo}`;
+          el.resultSecret.textContent = state.secret;
+          el.shareResultBtn.classList.remove('hidden');
+        } else if (state.phase === 'lost') {
+          el.resultBanner.className = 'result-banner lost';
+          el.resultTitle.textContent = '步数用完了，差一点就猜中！';
+          el.resultSubtitle.textContent = `本次共猜 ${state.history.length} 次，用时 ${formatTime(state.elapsedSeconds)}`;
+          el.resultSecret.textContent = state.secret;
+          el.shareResultBtn.classList.remove('hidden');
+        } else if (state.phase === 'revealed') {
+          el.resultBanner.className = 'result-banner revealed';
+          el.resultTitle.textContent = '本局谜底已揭晓';
+          el.resultSubtitle.textContent = `已尝试 ${state.history.length} 次，点击再来一局继续挑战`;
+          el.resultSecret.textContent = state.secret;
+          el.shareResultBtn.classList.add('hidden');
+        } else {
+          el.resultBanner.className = 'hidden result-banner';
+        }
+      }
+
+      function renderMainSections() {
+        const isSetup = state.phase === 'setup_custom';
+        el.customSetupView.classList.toggle('hidden', !isSetup);
+        el.historySection.classList.toggle('hidden', isSetup);
+
+        if (isSetup) {
+          el.customLenTitle.textContent = String(state.length);
+          el.toggleCustomMaskBtn.textContent = state.customMasked ? '显示数字' : '隐藏数字';
+          return;
+        }
+
+        const cfg = DIGIT_CONFIGS[state.length];
+        el.welcomeTitle.textContent = `准备就绪 · ${cfg.label}${TIER_LABELS[state.tier].name}`;
+        el.welcomeRuleLen.textContent = cfg.label;
+        const altLen = state.length === 4 ? 5 : 4;
+        el.quickSwitchLenBtn.textContent = `切换 ${altLen} 位 →`;
+        el.examplePairText.textContent = `谜底 ${cfg.example.secret} · 猜 ${cfg.example.guess}`;
+        el.exampleDigitCount.textContent = String(cfg.example.digits);
+        el.exampleExactCount.textContent = String(cfg.example.exact);
+        el.exampleExplainText.textContent = cfg.example.explain;
+
+        const hasHistory = state.history.length > 0;
+        el.emptyState.classList.toggle('hidden', hasHistory);
+        el.historyHeader.classList.toggle('hidden', !hasHistory);
+        el.historyList.classList.toggle('hidden', !hasHistory);
+
+        if (!hasHistory) {
+          el.historyList.innerHTML = '';
+          return;
+        }
+
+        el.historyList.innerHTML = '';
+        const tileMod = state.length <= 4 ? '' : state.length === 5 ? ' sm' : ' xs';
+
+        state.history.forEach((row, idx) => {
+          const li = document.createElement('li');
+          li.className = `history-grid history-row${idx === 0 ? ' latest' : ''}`;
+
+          const numEl = document.createElement('span');
+          numEl.className = 'mono row-index';
+          numEl.textContent = String(row.attempt);
+
+          const guessCol = document.createElement('div');
+          guessCol.className = 'guess-col';
+
+          const digitsBtn = document.createElement('button');
+          digitsBtn.type = 'button';
+          digitsBtn.className = 'guess-tiles-btn';
+          digitsBtn.title = '点击填入输入框以便微调';
+          digitsBtn.addEventListener('click', () => {
+            if (state.phase !== 'playing') return;
+            state.slots = row.guess.split('');
+            state.activeSlot = state.length - 1;
+            state.keyMode = 'input';
+            setFeedback(`已填入 ${row.guess}，可点选任意位直接修改`);
+            renderSlots();
+            renderKeypad();
+            renderToolbar();
+            renderPrimaryButton();
+          });
+
+          for (const ch of row.guess) {
+            const tile = document.createElement('span');
+            tile.className = `tile mono${tileMod}`;
+            tile.textContent = ch;
+            digitsBtn.appendChild(tile);
+          }
+
+          const pipsRow = document.createElement('div');
+          pipsRow.className = 'pips-row';
+          pipsRow.setAttribute('aria-hidden', 'true');
+          const digitOnly = row.digitMatches - row.exactMatches;
+          for (let i = 0; i < state.length; i++) {
+            const pip = document.createElement('span');
+            pip.className = i < row.exactMatches ? 'pip exact' : i < row.exactMatches + digitOnly ? 'pip digit-only' : 'pip';
+            pipsRow.appendChild(pip);
+          }
+
+          guessCol.appendChild(digitsBtn);
+          guessCol.appendChild(pipsRow);
+
+          const digitCell = document.createElement('div');
+          digitCell.className = 'metric-cell';
+          const digitBadge = document.createElement('span');
+          digitBadge.className = `metric-badge mono${row.digitMatches === state.length ? ' warn' : row.digitMatches > 0 ? ' active' : ''}`;
+          digitBadge.textContent = String(row.digitMatches);
+          digitBadge.setAttribute('aria-label', `数字正确 ${row.digitMatches} 个`);
+          digitCell.appendChild(digitBadge);
+
+          const exactCell = document.createElement('div');
+          exactCell.className = 'metric-cell';
+          const exactBadge = document.createElement('span');
+          exactBadge.className = `metric-badge mono${row.exactMatches > 0 ? ' ok' : ''}`;
+          exactBadge.textContent = String(row.exactMatches);
+          exactBadge.setAttribute('aria-label', `数字和位置均正确 ${row.exactMatches} 个`);
+          exactCell.appendChild(exactBadge);
+
+          li.appendChild(numEl);
+          li.appendChild(guessCol);
+          li.appendChild(digitCell);
+          li.appendChild(exactCell);
+          el.historyList.appendChild(li);
+        });
+      }
+
+      function renderSlots(animatedIdx = -1) {
+        el.slotsContainer.innerHTML = '';
+        const isEnded = state.phase === 'won' || state.phase === 'lost' || state.phase === 'revealed';
+        const isSetup = state.phase === 'setup_custom';
+        const values = isEnded ? state.secret.split('') : state.slots;
+        const lenMod = state.length === 5 ? ' len-5' : state.length === 6 ? ' len-6' : '';
+
+        for (let i = 0; i < state.length; i++) {
+          const val = values[i] || '';
+          const isActive = !isEnded && i === state.activeSlot;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isEnded;
+
+          let cls = `digit-slot mono${lenMod}`;
+          if (state.phase === 'won') cls += ' won';
+          else if (state.phase === 'lost' || state.phase === 'revealed') cls += ' lost';
+          else if (isActive) cls += ' active';
+          else if (val !== '') cls += ' filled';
+
+          btn.className = cls;
+          btn.setAttribute('aria-label', `第 ${i + 1} 位`);
+
+          const span = document.createElement('span');
+          span.textContent = (isSetup && state.customMasked && val !== '') ? '•' : val;
+          if (i === animatedIdx && val !== '') span.className = 'animate-digit';
+          btn.appendChild(span);
+
+          btn.addEventListener('click', () => {
+            if (isEnded) return;
+            state.activeSlot = i;
+            if (state.keyMode === 'mark') {
+              state.keyMode = 'input';
+              renderToolbar();
+            }
+            setFeedback(i === 0 ? '正在编辑第 1 位（首位不能为 0）' : `正在编辑第 ${i + 1} 位`);
+            renderSlots();
+            renderKeypad();
+          });
+
+          el.slotsContainer.appendChild(btn);
+        }
+      }
+
+      function renderToolbar() {
+        const isPlaying = state.phase === 'playing';
+        el.keyModeMarkBtn.disabled = !isPlaying;
+        el.keyModeInputBtn.className = `seg-btn${state.keyMode === 'input' ? ' active' : ''}`;
+        el.keyModeMarkBtn.className = `seg-btn${state.keyMode === 'mark' ? ' active' : ''}`;
+        el.keyModeInputBtn.setAttribute('aria-selected', String(state.keyMode === 'input'));
+        el.keyModeMarkBtn.setAttribute('aria-selected', String(state.keyMode === 'mark'));
+
+        const hasMarks = state.marks.some(m => m !== 'none');
+        el.clearMarksBtn.classList.toggle('hidden', !hasMarks || !isPlaying);
+        el.clearInputBtn.disabled = !(state.phase === 'playing' || state.phase === 'setup_custom');
+      }
+
+      function renderKeypad() {
+        const isInteractive = state.phase === 'playing' || state.phase === 'setup_custom';
+        const isMarkMode = state.keyMode === 'mark' && state.phase === 'playing';
+
+        el.keypadGrid.querySelectorAll('button[data-digit]').forEach(btn => {
+          const d = btn.dataset.digit;
+          const mark = state.phase === 'playing' ? state.marks[Number(d)] : 'none';
+          const badge = btn.querySelector('.key-badge');
+
+          btn.dataset.mark = mark;
+          if (mark === 'excluded') {
+            badge.textContent = '✕';
+            badge.style.color = 'var(--muted)';
+          } else if (mark === 'confirmed') {
+            badge.textContent = '✓';
+            badge.style.color = 'var(--success)';
+          } else {
+            badge.textContent = '';
+          }
+
+          if (!isInteractive) {
+            btn.disabled = true;
+            btn.classList.remove('key-blocked');
+            btn.removeAttribute('aria-disabled');
+            return;
+          }
+
+          btn.disabled = false;
+          if (isMarkMode) {
+            btn.classList.remove('key-blocked');
+            btn.removeAttribute('aria-disabled');
+          } else {
+            const blocked = isDigitForbiddenForActiveSlot(d) !== null;
+            btn.classList.toggle('key-blocked', blocked);
+            btn.setAttribute('aria-disabled', String(blocked));
+          }
+        });
+
+        el.backspaceBtn.disabled = !isInteractive;
+      }
+
+      function renderPrimaryButton() {
+        if (state.phase === 'setup_custom') {
+          el.primaryActionBtn.disabled = !state.slots.every(s => s !== '');
+          el.primaryActionBtn.textContent = '锁定谜底，开始猜';
+          return;
+        }
+        if (state.phase === 'playing') {
+          el.primaryActionBtn.disabled = !state.slots.every(s => s !== '');
+          el.primaryActionBtn.textContent = '提交猜测';
+          return;
+        }
+        el.primaryActionBtn.disabled = false;
+        el.primaryActionBtn.textContent = '再来一局';
+      }
+
+      function renderDifficultySheet() {
+        el.sheetDigitOptions.innerHTML = '';
+        for (const len of [3, 4, 5, 6]) {
+          const cfg = DIGIT_CONFIGS[len];
+          const isCommon = len === 4 || len === 5;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `option-card${state.draftLength === len ? ' selected' : ''}`;
+          btn.innerHTML = `
+            <span class="opt-main mono">${cfg.label}</span>
+            <span class="opt-sub${isCommon ? ' hot' : ''}">${cfg.tag}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.draftLength = len;
+            renderDifficultySheet();
+          });
+          el.sheetDigitOptions.appendChild(btn);
+        }
+
+        el.sheetTierOptions.innerHTML = '';
+        for (const tierKey of ['casual', 'standard', 'master']) {
+          const limit = getMaxAttempts(state.draftLength, tierKey);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `option-card${state.draftTier === tierKey ? ' selected' : ''}`;
+          btn.innerHTML = `
+            <span class="opt-title">${TIER_LABELS[tierKey].name}</span>
+            <span class="opt-sub mono">${limit === null ? '不限次数' : `限 ${limit} 次`}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.draftTier = tierKey;
+            renderDifficultySheet();
+          });
+          el.sheetTierOptions.appendChild(btn);
+        }
+
+        document.querySelectorAll('.source-opt').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.source === state.draftSource);
+        });
+      }
+
+      function renderStatsSheet() {
+        let totalPlayed = 0;
+        let totalWins = 0;
+        for (const len of [3, 4, 5, 6]) {
+          totalPlayed += state.stats.byLength[len].played;
+          totalWins += state.stats.byLength[len].wins;
+        }
+        const winRate = totalPlayed > 0 ? Math.round((totalWins / totalPlayed) * 100) : 0;
+
+        el.statsSummaryGrid.innerHTML = `
+          <div class="subcard text-center"><div class="stats-num mono">${totalPlayed}</div><div class="opt-sub">总局数</div></div>
+          <div class="subcard text-center"><div class="stats-num mono">${winRate}%</div><div class="opt-sub">胜率</div></div>
+          <div class="subcard text-center"><div class="stats-num mono">${state.stats.streak}</div><div class="opt-sub">当前连胜</div></div>
+        `;
+
+        el.statsByLengthList.innerHTML = '';
+        for (const len of [3, 4, 5, 6]) {
+          const b = state.stats.byLength[len];
+          const row = document.createElement('div');
+          row.className = 'stats-row';
+          row.innerHTML = `
+            <span class="opt-title">${len}位数字</span>
+            <div class="status-group mono">
+              <span>胜 ${b.wins}/${b.played}</span>
+              <span>最佳 <strong class="status-strong">${b.best !== null ? `${b.best}次` : '-'}</strong></span>
+            </div>
+          `;
+          el.statsByLengthList.appendChild(row);
+        }
+
+        el.resetStatsBtn.textContent = state.confirmResetStats ? '再点一次确认清空' : '清空历史统计';
+      }
+
+      function buildShareText() {
+        const tierName = TIER_LABELS[state.tier].name;
+        const maxAttempts = getMaxAttempts();
+        const limitStr = maxAttempts ? `/${maxAttempts}` : '';
+        const statusLine = state.phase === 'won'
+          ? `第 ${state.history.length}${limitStr} 次破译成功 · ${formatTime(state.elapsedSeconds)}`
+          : `本次挑战未破译 (${state.history.length}${limitStr} 次)`;
+
+        const lines = [`猜数字 · ${state.length}位${tierName}`, statusLine];
+        [...state.history].reverse().forEach(item => {
+          const digitOnly = item.digitMatches - item.exactMatches;
+          const miss = state.length - item.digitMatches;
+          const dots = '🟢'.repeat(item.exactMatches) + '🟡'.repeat(digitOnly) + '⚪'.repeat(miss);
+          lines.push(`#${item.attempt} ${dots} 数字${item.digitMatches} 位置${item.exactMatches}`);
+        });
+        return lines.join('\n');
+      }
+
+      function copyShareText() {
+        const text = buildShareText();
+        const onSuccess = () => {
+          el.shareResultBtn.textContent = '已复制 ✓';
+          setTimeout(() => { el.shareResultBtn.textContent = '复制战绩'; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+        } else {
+          fallbackCopy(text, onSuccess);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          onSuccess();
+        } catch (_) {
+          setFeedback('复制失败，请手动截屏分享', 'error');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function openSheet(s) { s.classList.remove('hidden'); }
+      function closeSheet(s) { s.classList.add('hidden'); }
+
+      function renderAll() {
+        renderHeaderAndStatus();
+        renderRevealButton();
+        renderResultBanner();
+        renderMainSections();
+        renderSlots();
+        renderToolbar();
+        renderKeypad();
+        renderPrimaryButton();
+      }
+
+      // Events
+      const openDiff = () => {
+        state.draftLength = state.length;
+        state.draftTier = state.tier;
+        state.draftSource = state.source;
+        renderDifficultySheet();
+        openSheet(el.difficultySheet);
+      };
+
+      el.openDifficultyBtn.addEventListener('click', openDiff);
+      el.changeDiffResultBtn.addEventListener('click', openDiff);
+      el.closeDifficultyBtn.addEventListener('click', () => closeSheet(el.difficultySheet));
+      el.difficultySheet.addEventListener('click', (e) => { if (e.target === el.difficultySheet) closeSheet(el.difficultySheet); });
+
+      document.querySelectorAll('.source-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.draftSource = btn.dataset.source;
+          renderDifficultySheet();
+        });
+      });
+
+      el.applyDifficultyBtn.addEventListener('click', () => {
+        state.length = state.draftLength;
+        state.tier = state.draftTier;
+        state.source = state.draftSource;
+        closeSheet(el.difficultySheet);
+        startNewGame();
+      });
+
+      el.quickSwitchLenBtn.addEventListener('click', () => {
+        state.length = state.length === 4 ? 5 : 4;
+        startNewGame();
+      });
+
+      el.themeToggleBtn.addEventListener('click', () => {
+        state.theme = isDarkActive() ? 'light' : 'dark';
+        applyTheme();
+        saveStorage();
+      });
+
+      el.openRulesBtn.addEventListener('click', () => openSheet(el.rulesSheet));
+      el.closeRulesBtn.addEventListener('click', () => closeSheet(el.rulesSheet));
+      el.gotItRulesBtn.addEventListener('click', () => closeSheet(el.rulesSheet));
+      el.rulesSheet.addEventListener('click', (e) => { if (e.target === el.rulesSheet) closeSheet(el.rulesSheet); });
+
+      el.openStatsBtn.addEventListener('click', () => {
+        state.confirmResetStats = false;
+        renderStatsSheet();
+        openSheet(el.statsSheet);
+      });
+      el.closeStatsBtn.addEventListener('click', () => closeSheet(el.statsSheet));
+      el.closeStatsFooterBtn.addEventListener('click', () => closeSheet(el.statsSheet));
+      el.statsSheet.addEventListener('click', (e) => { if (e.target === el.statsSheet) closeSheet(el.statsSheet); });
+
+      el.resetStatsBtn.addEventListener('click', () => {
+        if (!state.confirmResetStats) {
+          state.confirmResetStats = true;
+          renderStatsSheet();
+          return;
+        }
+        state.stats = {
+          byLength: { 3: { played: 0, wins: 0, best: null }, 4: { played: 0, wins: 0, best: null }, 5: { played: 0, wins: 0, best: null }, 6: { played: 0, wins: 0, best: null } },
+          streak: 0,
+          maxStreak: 0
+        };
+        state.confirmResetStats = false;
+        saveStorage();
+        renderStatsSheet();
+      });
+
+      el.restartBtn.addEventListener('click', startNewGame);
+      el.playAgainBtn.addEventListener('click', startNewGame);
+      el.shareResultBtn.addEventListener('click', copyShareText);
+
+      el.toggleCustomMaskBtn.addEventListener('click', () => {
+        state.customMasked = !state.customMasked;
+        el.toggleCustomMaskBtn.textContent = state.customMasked ? '显示数字' : '隐藏数字';
+        renderSlots();
+      });
+
+      el.revealBtn.addEventListener('click', () => {
+        if (state.phase !== 'playing') return;
+        if (!state.confirmReveal) {
+          state.confirmReveal = true;
+          renderRevealButton();
+          return;
+        }
+        stopTimer();
+        state.phase = 'revealed';
+        state.confirmReveal = false;
+        if (state.history.length > 0) recordGameEnd(false);
+        setFeedback(`谜底是 ${state.secret}`);
+        renderAll();
+      });
+
+      el.keyModeInputBtn.addEventListener('click', () => {
+        state.keyMode = 'input';
+        setFeedback('输入模式：点击数字填入上方空格');
+        renderToolbar();
+        renderKeypad();
+      });
+
+      el.keyModeMarkBtn.addEventListener('click', () => {
+        if (state.phase !== 'playing') return;
+        state.keyMode = 'mark';
+        setFeedback('标记模式：点击数字键切换「排除 ✕ / 锁定 ✓」', 'primary');
+        renderToolbar();
+        renderKeypad();
+      });
+
+      el.clearMarksBtn.addEventListener('click', () => {
+        state.marks = Array(10).fill('none');
+        setFeedback('已清空所有推理标记');
+        renderToolbar();
+        renderKeypad();
+      });
+
+      el.clearInputBtn.addEventListener('click', handleClearSlots);
+      el.backspaceBtn.addEventListener('click', handleBackspace);
+
+      el.primaryActionBtn.addEventListener('click', () => {
+        if (state.phase === 'won' || state.phase === 'lost' || state.phase === 'revealed') {
+          startNewGame();
+        } else {
+          handlePrimaryAction();
+        }
+      });
+
+      el.keypadGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-digit]');
+        if (!btn || btn.disabled) return;
+        handleDigitPress(btn.dataset.digit);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'Escape') {
+          if (!el.difficultySheet.classList.contains('hidden')) { closeSheet(el.difficultySheet); return; }
+          if (!el.rulesSheet.classList.contains('hidden')) { closeSheet(el.rulesSheet); return; }
+          if (!el.statsSheet.classList.contains('hidden')) { closeSheet(el.statsSheet); return; }
+          handleClearSlots();
+          return;
+        }
+        if (!el.difficultySheet.classList.contains('hidden') ||
+            !el.rulesSheet.classList.contains('hidden') ||
+            !el.statsSheet.classList.contains('hidden')) return;
+
+        if (e.key >= '0' && e.key <= '9') {
+          e.preventDefault();
+          handleDigitPress(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (state.activeSlot > 0) { state.activeSlot -= 1; renderSlots(); renderKeypad(); }
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          if (state.activeSlot < state.length - 1) { state.activeSlot += 1; renderSlots(); renderKeypad(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.phase === 'won' || state.phase === 'lost' || state.phase === 'revealed') startNewGame();
+          else handlePrimaryAction();
+        }
+      });
+
+      // Register offline Service Worker when served over HTTPS
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      loadStorage();
+      applyTheme();
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>

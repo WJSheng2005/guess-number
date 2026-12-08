@@ -1,0 +1,18 @@
+{
+  "name": "猜数字 · 数位推理",
+  "short_name": "猜数字",
+  "description": "手机端猜数字推理游戏：支持3-6位与多档难度，不重复且首位非0，反馈数字正确及数字和位置均正确数量。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
