@@ -1,0 +1,18 @@
+{
+  "name": "猜数字 · 双人实时对局",
+  "short_name": "猜数字",
+  "description": "手机端猜数字游戏：支持单人多难度挑战，以及两台手机实时联机（互相出题、同题竞速、双人协作）。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
