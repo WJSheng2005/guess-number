@@ -2,9 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no, email=no, address=no" />
   <title>猜数字 · 单人 & 双人实时对局</title>
   <meta name="description" content="手机端猜数字推理游戏：支持单人多难度挑战，以及两台手机实时联机（互相出题对战、同题竞速 PK、双人协作猜数）。" />
+  <meta property="og:title" content="猜数字 · 实时双人对局" />
+  <meta property="og:description" content="点开链接或输入 4 位房间号，两台手机一起实时猜数字！" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -104,12 +107,16 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       background: var(--bg);
       color: var(--fg);
       font-family: var(--font-sans);
       font-size: 14px;
       line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -124,6 +131,8 @@
       padding: 0;
       cursor: pointer;
       touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .hidden { display: none !important; }
@@ -131,10 +140,14 @@
     .text-center { text-align: center; }
     .flex-1 { flex: 1; }
 
-    /* Shell */
+    /* Shell: locked to real visual viewport for WeChat WebView & iOS/Android */
     .app-shell {
-      position: relative;
-      height: 100dvh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100%;
+      height: var(--app-h, 100%);
       max-width: 460px;
       margin: 0 auto;
       display: flex;
@@ -355,6 +368,8 @@
       flex-direction: column;
       padding: 10px 14px 8px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
     }
 
     /* Cards & Inputs */
@@ -374,13 +389,16 @@
 
     .text-input {
       width: 100%;
-      height: 40px;
+      height: 42px;
       padding: 0 12px;
       border-radius: 10px;
       background: var(--subtle);
       border: 1.5px solid var(--border-soft);
       color: var(--fg);
+      font-size: 16px;
       outline: none;
+      -webkit-appearance: none;
+      appearance: none;
       transition: border-color 130ms ease, background 130ms ease;
     }
 
@@ -531,6 +549,8 @@
       padding-left: 0.28em;
       color: var(--fg);
       margin: 4px 0 10px;
+      -webkit-user-select: all;
+      user-select: all;
     }
 
     .roster-grid {
@@ -1055,6 +1075,232 @@
       0% { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
       100% { border-color: var(--border); box-shadow: none; }
     }
+
+    /* Compact adaptation for WeChat in-app browser & shorter mobile screens */
+    .history-list {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+
+    .pips-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    @media (max-width: 390px) {
+      .app-header { padding: max(7px, env(safe-area-inset-top)) 10px 7px; gap: 4px; }
+      .header-left { gap: 4px; }
+      .mode-tab { padding: 4px 8px; }
+      .diff-pill { padding: 4px 7px; max-width: 104px; }
+      .icon-btn { width: 30px; height: 30px; }
+      .restart-btn { height: 30px; padding: 0 8px; }
+      .status-strip { padding: 6px 10px; }
+      .main-area { padding: 8px 10px 6px; }
+      .dock { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+      .history-grid { grid-template-columns: 20px 1fr 52px 66px; gap: 4px; }
+      .metric-badge { min-width: 38px; padding: 3px 6px; font-size: 13px; }
+      .tile { width: 26px; height: 29px; font-size: 13px; }
+      .tile.sm { width: 23px; height: 28px; font-size: 12px; }
+      .tile.xs { width: 21px; height: 26px; font-size: 12px; }
+      .guess-tiles-btn { gap: 3px; }
+      .digit-slot { width: 48px; height: 48px; font-size: 22px; }
+      .digit-slot.len-5 { width: 44px; height: 46px; font-size: 20px; }
+      .digit-slot.len-6 { width: 40px; height: 44px; font-size: 18px; }
+    }
+
+    @media (max-height: 700px) {
+      .app-header { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+      .status-strip { padding-top: 5px; padding-bottom: 5px; gap: 4px; }
+      .opp-bar { padding: 7px 10px; margin-bottom: 6px; gap: 4px; }
+      .subtabs { margin-bottom: 6px; }
+      .subtab-btn { height: 28px; }
+      .history-row { padding: 7px 4px; }
+      .dock { padding-top: 7px; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+      .slots-wrap { gap: 3px; }
+      .digit-slot { width: 46px; height: 44px; font-size: 21px; border-radius: 10px; }
+      .digit-slot.len-5 { width: 43px; height: 43px; font-size: 19px; }
+      .digit-slot.len-6 { width: 39px; height: 41px; font-size: 18px; }
+      .feedback-line { min-height: 16px; }
+      .num-key { height: 40px; font-size: 17px; border-radius: 10px; }
+      .back-btn, .submit-btn { height: 41px; border-radius: 10px; }
+    }
+
+    @media (max-height: 600px) {
+      .digit-slot { width: 42px; height: 40px; font-size: 19px; }
+      .digit-slot.len-5 { width: 40px; height: 39px; font-size: 18px; }
+      .digit-slot.len-6 { width: 36px; height: 38px; font-size: 17px; }
+      .num-key { height: 37px; font-size: 16px; }
+      .back-btn, .submit-btn { height: 38px; }
+      .dock { gap: 5px; }
+    }
+
+    /* Multiplayer Voice & Chat Comms Bar */
+    .live-toast.clickable { pointer-events: auto; cursor: pointer; }
+
+    .comms-bar {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .comms-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .comms-btn {
+      position: relative;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--fg);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .comms-btn:hover:not(:disabled) { background: var(--hover); }
+    .comms-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .comms-btn.on { background: var(--success-soft); border-color: var(--success-border); color: var(--success); font-weight: 600; }
+    .comms-btn.muted { background: var(--error-soft); border-color: var(--error-border); color: var(--error); }
+    .comms-btn.alert { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); font-weight: 600; }
+    .comms-btn.icon-only { padding: 0 7px; color: var(--muted); }
+
+    .comms-status {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unread-badge {
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--error);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Real-time Chat Bottom Sheet */
+    .chat-panel {
+      height: min(74dvh, 520px);
+      max-height: 82dvh;
+      gap: 10px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    .chat-messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 20px 12px;
+    }
+
+    .chat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: 82%;
+      align-self: flex-start;
+    }
+
+    .chat-item.me {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .chat-meta {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .chat-bubble {
+      padding: 8px 11px;
+      border-radius: 13px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--fg);
+    }
+
+    .chat-item.me .chat-bubble {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .quick-chip {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--fg);
+      transition: background 120ms ease;
+    }
+
+    .quick-chip:hover { background: var(--hover); }
+
+    .chat-composer {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 390px) {
+      .comms-bar { padding: 5px 10px; }
+      .comms-btn { height: 28px; padding: 0 8px; }
+    }
   </style>
 </head>
 <body>
@@ -1126,6 +1372,43 @@
       <div id="attemptBarWrap" class="progress-track">
         <div id="attemptBarFill" class="progress-fill"></div>
       </div>
+    </div>
+
+    <!-- Multiplayer Voice & Chat Comms Bar -->
+    <div id="mpCommsBar" class="hidden comms-bar" aria-label="语音和聊天栏">
+      <div class="comms-group">
+        <button id="mpMicBtn" type="button" class="comms-btn" aria-label="麦克风开关">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <span id="mpMicText">开麦</span>
+        </button>
+
+        <button id="mpSpeakerBtn" type="button" class="comms-btn" aria-label="扬声器听筒开关">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="mpSpeakerText">听筒</span>
+        </button>
+
+        <button id="mpVoiceHangupBtn" type="button" class="hidden comms-btn icon-only" aria-label="关闭语音" title="关闭语音">✕</button>
+        <span id="mpVoiceStatus" class="comms-status"></span>
+      </div>
+
+      <button id="mpChatOpenBtn" type="button" class="comms-btn" aria-label="打开打字聊天">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>聊天</span>
+        <span id="mpChatBadge" class="hidden unread-badge mono">0</span>
+      </button>
+
+      <audio id="remoteAudio" autoplay playsinline></audio>
     </div>
 
     <!-- Main Scrollable Feed -->
@@ -1555,6 +1838,34 @@
     </div>
   </div>
 
+  <!-- Real-Time Chat Bottom Sheet -->
+  <div id="chatSheet" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="chatSheetTitle">
+    <div class="sheet-panel chat-panel">
+      <div class="sheet-head">
+        <div>
+          <h2 id="chatSheetTitle" class="sheet-title">房间实时聊天</h2>
+          <div id="chatSubStatus" class="sheet-hint">与队友打字沟通，消息实时同步</div>
+        </div>
+        <button id="closeChatBtn" type="button" class="icon-btn" aria-label="关闭聊天">✕</button>
+      </div>
+
+      <div id="chatMessagesList" class="chat-messages" aria-live="polite"></div>
+
+      <div id="chatQuickChips" class="quick-chips" aria-label="快捷消息">
+        <button type="button" data-quick="快猜呀！" class="quick-chip">快猜呀！</button>
+        <button type="button" data-quick="好接近了！" class="quick-chip">好接近了！</button>
+        <button type="button" data-quick="这局稳了" class="quick-chip">这局稳了</button>
+        <button type="button" data-quick="我开麦了，点听筒收听" class="quick-chip">我开麦了，点听筒收听</button>
+        <button type="button" data-quick="再来一局！" class="quick-chip">再来一局！</button>
+      </div>
+
+      <form id="chatForm" class="chat-composer" autocomplete="off">
+        <input id="chatInput" type="text" maxlength="120" class="text-input" placeholder="输入消息发给队友..." />
+        <button id="chatSendBtn" type="submit" class="btn-primary" style="height:42px;padding:0 16px;flex-shrink:0;">发送</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1589,6 +1900,7 @@
         view: 'solo', // 'solo' | 'mp'
         theme: null,
         toastTimer: null,
+        toastAction: null,
 
         // Shared input dock state
         slots: ['', '', '', ''],
@@ -1659,7 +1971,28 @@
           historyTab: 'mine', // 'mine' | 'opp'
           unreadOpp: false,
           confirmGiveUp: false,
-          showPostConfig: false
+          showPostConfig: false,
+
+          // Chat state
+          messages: [],
+          seenMsgIds: new Set(),
+          unreadChat: 0,
+          chatOpen: false,
+
+          // WebRTC Voice state
+          voice: {
+            joined: false,
+            hasMic: false,
+            micMuted: false,
+            speakerMuted: false,
+            connState: 'idle', // 'idle' | 'connecting' | 'connected' | 'failed'
+            pc: null,
+            localStream: null,
+            iceServers: null,
+            makingOffer: false,
+            ignoreOffer: false,
+            pendingCandidates: []
+          }
         }
       };
 
@@ -1686,6 +2019,26 @@
         revealBtn: document.getElementById('revealBtn'),
         attemptBarWrap: document.getElementById('attemptBarWrap'),
         attemptBarFill: document.getElementById('attemptBarFill'),
+
+        mpCommsBar: document.getElementById('mpCommsBar'),
+        mpMicBtn: document.getElementById('mpMicBtn'),
+        mpMicText: document.getElementById('mpMicText'),
+        mpSpeakerBtn: document.getElementById('mpSpeakerBtn'),
+        mpSpeakerText: document.getElementById('mpSpeakerText'),
+        mpVoiceHangupBtn: document.getElementById('mpVoiceHangupBtn'),
+        mpVoiceStatus: document.getElementById('mpVoiceStatus'),
+        mpChatOpenBtn: document.getElementById('mpChatOpenBtn'),
+        mpChatBadge: document.getElementById('mpChatBadge'),
+        remoteAudio: document.getElementById('remoteAudio'),
+
+        chatSheet: document.getElementById('chatSheet'),
+        closeChatBtn: document.getElementById('closeChatBtn'),
+        chatSubStatus: document.getElementById('chatSubStatus'),
+        chatMessagesList: document.getElementById('chatMessagesList'),
+        chatQuickChips: document.getElementById('chatQuickChips'),
+        chatForm: document.getElementById('chatForm'),
+        chatInput: document.getElementById('chatInput'),
+        chatSendBtn: document.getElementById('chatSendBtn'),
 
         mpEntryView: document.getElementById('mpEntryView'),
         mpOfflineNotice: document.getElementById('mpOfflineNotice'),
@@ -1797,12 +2150,16 @@
         return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
-      function showToast(text, duration = 2400) {
+      function showToast(text, duration = 2400, onClick = null) {
         el.liveToast.textContent = text;
+        app.toastAction = typeof onClick === 'function' ? onClick : null;
+        el.liveToast.classList.toggle('clickable', Boolean(app.toastAction));
         el.liveToast.classList.remove('hidden');
         clearTimeout(app.toastTimer);
         app.toastTimer = setTimeout(() => {
           el.liveToast.classList.add('hidden');
+          app.toastAction = null;
+          el.liveToast.classList.remove('clickable');
         }, duration);
       }
 
@@ -1810,12 +2167,24 @@
         const fallback = () => {
           const ta = document.createElement('textarea');
           ta.value = text;
+          ta.setAttribute('readonly', '');
           ta.style.position = 'fixed';
-          ta.style.opacity = '0';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.fontSize = '16px';
           document.body.appendChild(ta);
+          ta.focus();
           ta.select();
-          try { document.execCommand('copy'); onDone(); } catch (_) { showToast('复制失败，请手动复制'); }
-          finally { document.body.removeChild(ta); }
+          try {
+            ta.setSelectionRange(0, text.length);
+            const ok = document.execCommand('copy');
+            if (ok) onDone();
+            else showToast('请长按上方房间号手动复制');
+          } catch (_) {
+            showToast('请长按上方房间号手动复制');
+          } finally {
+            document.body.removeChild(ta);
+          }
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(onDone).catch(fallback);
@@ -2116,6 +2485,8 @@
       }
 
       function disconnectMp(explicitLeave = false) {
+        cleanupVoiceAll(false);
+        closeChatSheet();
         app.mp.intentionalClose = true;
         clearMpTimers();
         if (explicitLeave && app.mp.ws && app.mp.ws.readyState === WebSocket.OPEN) {
@@ -2135,6 +2506,9 @@
         app.mp.showPostConfig = false;
         app.mp.historyTab = 'mine';
         app.mp.unreadOpp = false;
+        app.mp.messages = [];
+        app.mp.seenMsgIds = new Set();
+        app.mp.unreadChat = 0;
         setUrlRoomParam(null);
       }
 
@@ -2172,6 +2546,9 @@
             }
           }, 25000);
           startMpClock();
+          if (app.mp.voice.joined) {
+            mpSend({ type: 'voice_join', micMuted: !app.mp.voice.hasMic || app.mp.voice.micMuted });
+          }
           renderAll();
         });
 
@@ -2189,6 +2566,26 @@
 
           if (msg.type === 'nudge') {
             showToast(`${msg.fromName}：${msg.text}`, 2600);
+            return;
+          }
+
+          if (msg.type === 'chat' && msg.message) {
+            handleIncomingChat(msg.message, true);
+            return;
+          }
+
+          if (msg.type === 'rtc_signal' && msg.payload) {
+            handleRtcSignal(msg.payload);
+            return;
+          }
+
+          if (msg.type === 'rtc_peer_joined') {
+            handleRtcPeerJoined();
+            return;
+          }
+
+          if (msg.type === 'rtc_peer_left') {
+            handleRtcPeerLeft();
             return;
           }
 
@@ -2222,13 +2619,374 @@
         });
       }
 
+      /* ========= Real-Time Chat ========= */
+      function formatClockHHMM(ts) {
+        const d = new Date(ts || Date.now());
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function syncChatHistoryFromRoom(messages) {
+        if (!Array.isArray(messages)) return;
+        for (const m of messages) {
+          if (!m || !m.id || app.mp.seenMsgIds.has(m.id)) continue;
+          app.mp.seenMsgIds.add(m.id);
+          app.mp.messages.push(m);
+        }
+        if (app.mp.messages.length > 60) {
+          app.mp.messages = app.mp.messages.slice(-60);
+        }
+      }
+
+      function handleIncomingChat(message, isLive) {
+        if (!message || !message.id || app.mp.seenMsgIds.has(message.id)) return;
+        app.mp.seenMsgIds.add(message.id);
+        app.mp.messages.push(message);
+        if (app.mp.messages.length > 60) {
+          app.mp.messages = app.mp.messages.slice(-60);
+        }
+
+        const isMe = app.mp.room && message.by === app.mp.room.mySlot;
+        if (isLive && !isMe && !app.mp.chatOpen) {
+          app.mp.unreadChat += 1;
+          showToast(`💬 ${message.byName}：${message.text}`, 3600, () => openChatSheet());
+        }
+
+        renderCommsBar();
+        if (app.mp.chatOpen) renderChatSheet(true);
+      }
+
+      function sendChatText(rawText) {
+        const text = String(rawText || '').trim().slice(0, 120);
+        if (!text) return;
+        if (!app.mp.room) return;
+        if (mpSend({ type: 'chat_send', text })) {
+          el.chatInput.value = '';
+        }
+      }
+
+      function openChatSheet() {
+        if (!app.mp.room) return;
+        app.mp.chatOpen = true;
+        app.mp.unreadChat = 0;
+        openSheet(el.chatSheet);
+        renderCommsBar();
+        renderChatSheet(true);
+      }
+
+      function closeChatSheet() {
+        app.mp.chatOpen = false;
+        closeSheet(el.chatSheet);
+      }
+
+      /* ========= WebRTC Real-Time Voice ========= */
+      const FALLBACK_ICE = [
+        { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.qq.com:3478', 'stun:stun.miwifi.com:3478', 'stun:stun.l.google.com:19302'] }
+      ];
+
+      async function fetchIceServers() {
+        if (app.mp.voice.iceServers) return app.mp.voice.iceServers;
+        try {
+          const res = await fetch('/api/ice', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+              app.mp.voice.iceServers = data.iceServers;
+              return data.iceServers;
+            }
+          }
+        } catch (_) {}
+        app.mp.voice.iceServers = FALLBACK_ICE;
+        return FALLBACK_ICE;
+      }
+
+      function unlockRemoteAudio() {
+        try {
+          el.remoteAudio.muted = app.mp.voice.speakerMuted;
+          const p = el.remoteAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+
+      function closeVoicePeer() {
+        const v = app.mp.voice;
+        if (v.pc) {
+          try {
+            v.pc.onicecandidate = null;
+            v.pc.ontrack = null;
+            v.pc.onnegotiationneeded = null;
+            v.pc.onconnectionstatechange = null;
+            v.pc.oniceconnectionstatechange = null;
+            v.pc.close();
+          } catch (_) {}
+          v.pc = null;
+        }
+        v.makingOffer = false;
+        v.ignoreOffer = false;
+        v.pendingCandidates = [];
+        try { el.remoteAudio.srcObject = null; } catch (_) {}
+        if (v.joined) v.connState = 'idle';
+      }
+
+      function cleanupVoiceAll(notifyServer = true) {
+        const v = app.mp.voice;
+        const wasJoined = v.joined;
+        closeVoicePeer();
+        if (v.localStream) {
+          v.localStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+          v.localStream = null;
+        }
+        v.joined = false;
+        v.hasMic = false;
+        v.micMuted = false;
+        v.connState = 'idle';
+        if (notifyServer && wasJoined && app.mp.ws && app.mp.ws.readyState === WebSocket.OPEN) {
+          mpSend({ type: 'voice_leave' });
+        }
+        renderCommsBar();
+      }
+
+      async function ensurePeerConnection() {
+        const v = app.mp.voice;
+        if (v.pc && v.pc.signalingState !== 'closed' && v.pc.connectionState !== 'failed') {
+          return v.pc;
+        }
+        if (typeof RTCPeerConnection === 'undefined') {
+          showToast('当前浏览器不支持实时语音，请换系统浏览器或直接打字');
+          return null;
+        }
+
+        closeVoicePeer();
+        const iceServers = await fetchIceServers();
+        const pc = new RTCPeerConnection({ iceServers });
+        v.pc = pc;
+        v.connState = 'connecting';
+        renderCommsBar();
+
+        pc.onicecandidate = ({ candidate }) => {
+          if (candidate && app.mp.voice.pc === pc) {
+            mpSend({ type: 'rtc_signal', payload: { candidate: candidate.toJSON ? candidate.toJSON() : candidate } });
+          }
+        };
+
+        pc.ontrack = (event) => {
+          if (app.mp.voice.pc !== pc) return;
+          const stream = (event.streams && event.streams[0]) || new MediaStream([event.track]);
+          el.remoteAudio.srcObject = stream;
+          el.remoteAudio.muted = v.speakerMuted;
+          const playPromise = el.remoteAudio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              showToast('请轻点「听筒」按钮开启声音播放', 3000);
+            });
+          }
+        };
+
+        pc.onnegotiationneeded = async () => {
+          if (app.mp.voice.pc !== pc) return;
+          try {
+            v.makingOffer = true;
+            await pc.setLocalDescription();
+            mpSend({ type: 'rtc_signal', payload: { description: pc.localDescription } });
+          } catch (_) {
+          } finally {
+            v.makingOffer = false;
+          }
+        };
+
+        const updateConnState = () => {
+          if (app.mp.voice.pc !== pc) return;
+          const cs = pc.connectionState || pc.iceConnectionState;
+          if (cs === 'connected' || cs === 'completed') {
+            if (v.connState !== 'connected') showToast('语音已连通！');
+            v.connState = 'connected';
+          } else if (cs === 'failed') {
+            v.connState = 'failed';
+            showToast('语音直连受限（常见于跨网 4G/5G），可点开麦重试或先打字', 3800);
+          } else if (cs === 'disconnected') {
+            v.connState = 'connecting';
+          }
+          renderCommsBar();
+        };
+        pc.onconnectionstatechange = updateConnState;
+        pc.oniceconnectionstatechange = updateConnState;
+
+        if (v.localStream) {
+          v.localStream.getAudioTracks().forEach(track => pc.addTrack(track, v.localStream));
+        } else {
+          try {
+            pc.addTransceiver('audio', { direction: 'recvonly' });
+          } catch (_) {}
+        }
+
+        return pc;
+      }
+
+      async function acquireMicStream() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('当前环境不支持麦克风（微信可点右上角在浏览器打开）', 3600);
+          return null;
+        }
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            },
+            video: false
+          });
+        } catch (err) {
+          const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+          showToast(denied ? '未获得麦克风权限，请在浏览器设置中允许' : '无法启动麦克风，可先用打字聊天', 3500);
+          return null;
+        }
+      }
+
+      async function joinVoice({ withMic }) {
+        if (!app.mp.room) return;
+        unlockRemoteAudio();
+        const v = app.mp.voice;
+
+        if (withMic && !v.localStream) {
+          const stream = await acquireMicStream();
+          if (!stream) return;
+          v.localStream = stream;
+          v.hasMic = true;
+          v.micMuted = false;
+        }
+
+        v.joined = true;
+        if (!withMic && !v.hasMic) {
+          v.micMuted = true;
+        }
+
+        mpSend({ type: 'voice_join', micMuted: !v.hasMic || v.micMuted });
+
+        // If already had a recvonly PC and just upgraded to mic, attach mic track cleanly
+        if (withMic && v.pc && v.pc.signalingState !== 'closed' && v.localStream) {
+          const track = v.localStream.getAudioTracks()[0];
+          const senders = v.pc.getSenders();
+          const audioSender = senders.find(s => s.track && s.track.kind === 'audio');
+          if (audioSender) {
+            await audioSender.replaceTrack(track);
+          } else {
+            const transceivers = v.pc.getTransceivers ? v.pc.getTransceivers() : [];
+            const audioTx = transceivers.find(t => t.receiver && t.receiver.track && t.receiver.track.kind === 'audio');
+            if (audioTx && audioTx.sender) {
+              audioTx.direction = 'sendrecv';
+              await audioTx.sender.replaceTrack(track);
+            } else {
+              v.pc.addTrack(track, v.localStream);
+            }
+          }
+        } else if (app.mp.room.opponent && app.mp.room.opponent.voiceJoined) {
+          await ensurePeerConnection();
+        }
+
+        renderCommsBar();
+      }
+
+      async function handleMicButtonClick() {
+        if (!app.mp.room) return;
+        unlockRemoteAudio();
+        const v = app.mp.voice;
+
+        if (!v.joined || !v.hasMic || v.connState === 'failed') {
+          if (v.connState === 'failed') closeVoicePeer();
+          await joinVoice({ withMic: true });
+          return;
+        }
+
+        // Toggle mic mute cleanly without dropping call
+        v.micMuted = !v.micMuted;
+        if (v.localStream) {
+          v.localStream.getAudioTracks().forEach(t => { t.enabled = !v.micMuted; });
+        }
+        mpSend({ type: 'voice_state', micMuted: v.micMuted });
+        showToast(v.micMuted ? '已闭麦静音' : '麦克风已开启');
+        renderCommsBar();
+      }
+
+      async function handleSpeakerButtonClick() {
+        if (!app.mp.room) return;
+        const v = app.mp.voice;
+
+        if (!v.joined) {
+          v.speakerMuted = false;
+          unlockRemoteAudio();
+          await joinVoice({ withMic: false });
+          showToast('已开启听筒收听模式');
+          return;
+        }
+
+        v.speakerMuted = !v.speakerMuted;
+        el.remoteAudio.muted = v.speakerMuted;
+        if (!v.speakerMuted) unlockRemoteAudio();
+        showToast(v.speakerMuted ? '已静音对方声音' : '已恢复扬声器/听筒声音');
+        renderCommsBar();
+      }
+
+      async function handleRtcPeerJoined() {
+        const v = app.mp.voice;
+        if (!v.joined || !app.mp.room) return;
+        // Host initiates a fresh WebRTC offer when peer joins voice
+        if (app.mp.room.mySlot === 'p1') {
+          closeVoicePeer();
+          await ensurePeerConnection();
+        } else if (!v.pc || v.pc.connectionState === 'failed' || v.pc.signalingState === 'closed') {
+          await ensurePeerConnection();
+        }
+      }
+
+      function handleRtcPeerLeft() {
+        closeVoicePeer();
+        renderCommsBar();
+      }
+
+      async function handleRtcSignal(payload) {
+        const v = app.mp.voice;
+        if (!v.joined || !app.mp.room) return;
+
+        const pc = await ensurePeerConnection();
+        if (!pc) return;
+        const polite = app.mp.room.mySlot === 'p2';
+
+        try {
+          if (payload.description) {
+            const desc = payload.description;
+            const offerCollision = desc.type === 'offer' && (v.makingOffer || pc.signalingState !== 'stable');
+            v.ignoreOffer = !polite && offerCollision;
+            if (v.ignoreOffer) return;
+
+            await pc.setRemoteDescription(desc);
+            if (v.pendingCandidates.length > 0) {
+              for (const c of v.pendingCandidates) {
+                try { await pc.addIceCandidate(c); } catch (_) {}
+              }
+              v.pendingCandidates = [];
+            }
+
+            if (desc.type === 'offer') {
+              await pc.setLocalDescription();
+              mpSend({ type: 'rtc_signal', payload: { description: pc.localDescription } });
+            }
+          } else if (payload.candidate) {
+            if (v.ignoreOffer) return;
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+              try { await pc.addIceCandidate(payload.candidate); } catch (_) {}
+            } else {
+              v.pendingCandidates.push(payload.candidate);
+            }
+          }
+        } catch (_) {}
+      }
+
       function handleRoomStateUpdate(newRoom, notice) {
         const oldRoom = app.mp.room;
         const roundChanged = newRoom.round !== app.mp.prevRound;
         const phaseChanged = newRoom.phase !== app.mp.prevPhase;
         const lenChanged = !oldRoom || oldRoom.config.length !== newRoom.config.length;
 
-        // Detect opponent submitting a new guess for subtle flash / unread badge
         const newOppCount = newRoom.opponent ? newRoom.opponent.guessCount : 0;
         const oppGuessed = oldRoom && newRoom.phase === 'playing' && newOppCount > app.mp.prevOppGuessCount;
 
@@ -2236,6 +2994,8 @@
         app.mp.prevRound = newRoom.round;
         app.mp.prevPhase = newRoom.phase;
         app.mp.prevOppGuessCount = newOppCount;
+
+        syncChatHistoryFromRoom(newRoom.messages);
 
         if (roundChanged || phaseChanged || lenChanged) {
           app.mp.confirmGiveUp = false;
@@ -2936,13 +3696,8 @@
 
           topLine.appendChild(digitsBtn);
 
-          if (showWhoTag && r) {
-            const isMe = row.by === r.mySlot;
-            const who = document.createElement('span');
-            who.className = `who-tag${isMe ? ' me' : ''}`;
-            who.textContent = isMe ? '我' : (row.byName || '好友');
-            topLine.appendChild(who);
-          }
+          const pipsMeta = document.createElement('div');
+          pipsMeta.className = 'pips-meta-row';
 
           const pipsRow = document.createElement('div');
           pipsRow.className = 'pips-row';
@@ -2953,9 +3708,18 @@
             pip.className = i < row.exactMatches ? 'pip exact' : i < row.exactMatches + digitOnly ? 'pip digit-only' : 'pip';
             pipsRow.appendChild(pip);
           }
+          pipsMeta.appendChild(pipsRow);
+
+          if (showWhoTag && r) {
+            const isMe = row.by === r.mySlot;
+            const who = document.createElement('span');
+            who.className = `who-tag${isMe ? ' me' : ''}`;
+            who.textContent = isMe ? '我' : (row.byName || '好友');
+            pipsMeta.appendChild(who);
+          }
 
           guessCol.appendChild(topLine);
-          guessCol.appendChild(pipsRow);
+          guessCol.appendChild(pipsMeta);
 
           const digitCell = document.createElement('div');
           digitCell.className = 'metric-cell';
@@ -3136,6 +3900,113 @@
         }
       }
 
+      function renderCommsBar() {
+        const show = app.view === 'mp' && Boolean(app.mp.roomCode && app.mp.room);
+        el.mpCommsBar.classList.toggle('hidden', !show);
+        if (!show) return;
+
+        const r = app.mp.room;
+        const v = app.mp.voice;
+        const opp = r.opponent;
+        const oppInVoice = Boolean(opp && opp.voiceJoined);
+        const oppSpeakingLive = Boolean(opp && opp.voiceJoined && !opp.micMuted);
+
+        // Mic button state
+        if (!v.joined || !v.hasMic) {
+          el.mpMicBtn.className = 'comms-btn';
+          el.mpMicText.textContent = v.connState === 'failed' ? '重试开麦' : '开麦';
+        } else if (v.micMuted) {
+          el.mpMicBtn.className = 'comms-btn muted';
+          el.mpMicText.textContent = '已闭麦';
+        } else {
+          el.mpMicBtn.className = 'comms-btn on';
+          el.mpMicText.textContent = '麦开';
+        }
+
+        // Speaker / Earpiece button state
+        if (!v.joined) {
+          if (oppSpeakingLive) {
+            el.mpSpeakerBtn.className = 'comms-btn alert';
+            el.mpSpeakerText.textContent = '点此收听';
+          } else {
+            el.mpSpeakerBtn.className = 'comms-btn';
+            el.mpSpeakerText.textContent = '听筒';
+          }
+        } else if (v.speakerMuted) {
+          el.mpSpeakerBtn.className = 'comms-btn muted';
+          el.mpSpeakerText.textContent = '已静音';
+        } else {
+          el.mpSpeakerBtn.className = 'comms-btn on';
+          el.mpSpeakerText.textContent = '声音开';
+        }
+
+        el.mpVoiceHangupBtn.classList.toggle('hidden', !v.joined);
+
+        // Status label
+        if (v.joined) {
+          if (v.connState === 'connected') {
+            el.mpVoiceStatus.textContent = oppSpeakingLive ? '连麦中' : '已连接';
+          } else if (v.connState === 'connecting') {
+            el.mpVoiceStatus.textContent = '连麦中...';
+          } else if (v.connState === 'failed') {
+            el.mpVoiceStatus.textContent = '直连失败';
+          } else {
+            el.mpVoiceStatus.textContent = oppInVoice ? '正在连麦' : '等对方加入';
+          }
+        } else if (oppSpeakingLive) {
+          el.mpVoiceStatus.textContent = '对方已开麦';
+        } else if (oppInVoice) {
+          el.mpVoiceStatus.textContent = '对方在收听';
+        } else {
+          el.mpVoiceStatus.textContent = '';
+        }
+
+        // Chat badge
+        const unread = app.mp.unreadChat;
+        el.mpChatBadge.classList.toggle('hidden', unread <= 0);
+        el.mpChatBadge.textContent = unread > 9 ? '9+' : String(unread);
+      }
+
+      function renderChatSheet(scrollBottom = false) {
+        const r = app.mp.room;
+        if (!r) return;
+        const opp = r.opponent;
+        el.chatSubStatus.textContent = opp
+          ? `与 ${opp.name}（${opp.online ? '在线' : '暂离'}）实时聊天`
+          : '房间内实时聊天（好友加入后可见）';
+
+        const msgs = app.mp.messages || [];
+        if (msgs.length === 0) {
+          el.chatMessagesList.innerHTML = '<div class="chat-empty">还没有消息，点下方快捷语或打字聊聊思路吧</div>';
+          return;
+        }
+
+        el.chatMessagesList.innerHTML = '';
+        msgs.forEach(m => {
+          const isMe = m.by === r.mySlot;
+          const wrap = document.createElement('div');
+          wrap.className = `chat-item${isMe ? ' me' : ''}`;
+
+          const meta = document.createElement('div');
+          meta.className = 'chat-meta mono';
+          meta.textContent = `${isMe ? '我' : (m.byName || '好友')} · ${formatClockHHMM(m.at)}`;
+
+          const bubble = document.createElement('div');
+          bubble.className = 'chat-bubble';
+          bubble.textContent = m.text;
+
+          wrap.appendChild(meta);
+          wrap.appendChild(bubble);
+          el.chatMessagesList.appendChild(wrap);
+        });
+
+        if (scrollBottom) {
+          requestAnimationFrame(() => {
+            el.chatMessagesList.scrollTop = el.chatMessagesList.scrollHeight;
+          });
+        }
+      }
+
       function renderVisibilityAndAll() {
         const isSolo = app.view === 'solo';
         const r = app.mp.room;
@@ -3157,9 +4028,11 @@
 
         renderHeader();
         renderStatusStrip();
+        renderCommsBar();
         if (!isSolo && !mpInRoom) renderMpEntry();
         if (mpInRoom && r.phase === 'lobby') renderMpLobby();
         if (mpInRoom && r.phase === 'setup') renderMpSetup();
+        if (app.mp.chatOpen && mpInRoom) renderChatSheet(false);
         renderResultBanner();
         renderMpOppBar();
         renderHistoryFeed();
@@ -3445,7 +4318,8 @@
       el.mpCopyLinkBtn.addEventListener('click', () => {
         if (!app.mp.roomCode) return;
         const inviteUrl = `${location.origin}${location.pathname}?room=${app.mp.roomCode}`;
-        copyText(inviteUrl, () => showToast('邀请链接已复制，发给好友即可一键加入！'));
+        const shareMsg = `来和我实时猜数字！点开直接进房：${inviteUrl}（房间号 ${app.mp.roomCode}）`;
+        copyText(shareMsg, () => showToast('邀请链接已复制，粘贴到微信发给好友即可！'));
       });
 
       el.mpCopyCodeBtn.addEventListener('click', () => {
@@ -3550,12 +4424,53 @@
         handleDigitPress(btn.dataset.digit);
       });
 
+      // Voice & Chat events
+      el.liveToast.addEventListener('click', () => {
+        if (typeof app.toastAction === 'function') {
+          const fn = app.toastAction;
+          app.toastAction = null;
+          el.liveToast.classList.add('hidden');
+          el.liveToast.classList.remove('clickable');
+          fn();
+        }
+      });
+
+      el.mpMicBtn.addEventListener('click', handleMicButtonClick);
+      el.mpSpeakerBtn.addEventListener('click', handleSpeakerButtonClick);
+      el.mpVoiceHangupBtn.addEventListener('click', () => {
+        cleanupVoiceAll(true);
+        showToast('已关闭语音');
+      });
+
+      el.mpChatOpenBtn.addEventListener('click', openChatSheet);
+      el.closeChatBtn.addEventListener('click', closeChatSheet);
+      el.chatSheet.addEventListener('click', (e) => {
+        if (e.target === el.chatSheet) closeChatSheet();
+      });
+
+      el.chatQuickChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-quick]');
+        if (!btn) return;
+        sendChatText(btn.dataset.quick);
+      });
+
+      el.chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendChatText(el.chatInput.value);
+      });
+
       // Physical keyboard support (ignoring text inputs)
       document.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          if (e.key === 'Escape' && !el.chatSheet.classList.contains('hidden')) {
+            closeChatSheet();
+          }
+          return;
+        }
 
         if (e.key === 'Escape') {
+          if (!el.chatSheet.classList.contains('hidden')) { closeChatSheet(); return; }
           if (!el.difficultySheet.classList.contains('hidden')) { closeSheet(el.difficultySheet); return; }
           if (!el.rulesSheet.classList.contains('hidden')) { closeSheet(el.rulesSheet); return; }
           if (!el.statsSheet.classList.contains('hidden')) { closeSheet(el.statsSheet); return; }
@@ -3563,7 +4478,8 @@
           return;
         }
 
-        if (!el.difficultySheet.classList.contains('hidden') ||
+        if (!el.chatSheet.classList.contains('hidden') ||
+            !el.difficultySheet.classList.contains('hidden') ||
             !el.rulesSheet.classList.contains('hidden') ||
             !el.statsSheet.classList.contains('hidden')) return;
 
@@ -3587,14 +4503,38 @@
         }
       });
 
+      // Sync real visible viewport height for WeChat WebView / iOS bottom bars
+      function syncViewportHeight() {
+        const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        if (vh > 200) {
+          document.documentElement.style.setProperty('--app-h', `${Math.round(vh)}px`);
+        }
+      }
+      syncViewportHeight();
+      window.addEventListener('resize', syncViewportHeight);
+      window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+      }
+
       // Instant reconnect when phone returns from background / WeChat
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && app.mp.roomCode && !app.mp.intentionalClose) {
+      function tryReconnectIfNeeded() {
+        if (app.mp.roomCode && !app.mp.intentionalClose) {
           if (!app.mp.ws || app.mp.ws.readyState !== WebSocket.OPEN) {
             app.mp.reconnectAttempts = 0;
             connectToRoom(app.mp.roomCode);
           }
         }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncViewportHeight();
+          tryReconnectIfNeeded();
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        syncViewportHeight();
+        tryReconnectIfNeeded();
       });
 
       if ('serviceWorker' in navigator && location.protocol === 'https:') {

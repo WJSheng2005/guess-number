@@ -162,6 +162,8 @@ export class GameRoom extends DurableObject {
             online: online[mySlot],
             secret: me.secret,
             secretLocked: me.secretLocked,
+            voiceJoined: Boolean(me.voiceJoined),
+            micMuted: Boolean(me.micMuted),
             guesses: me.guesses
           }
         : null,
@@ -172,12 +174,15 @@ export class GameRoom extends DurableObject {
             online: online[otherSlot],
             secret: revealed ? opp.secret : null,
             secretLocked: opp.secretLocked,
+            voiceJoined: Boolean(opp.voiceJoined),
+            micMuted: Boolean(opp.micMuted),
             guessCount: opp.guesses.length,
             best: oppBest,
             guesses: oppGuessesView
           }
         : null,
-      coopGuesses: room.coopGuesses
+      coopGuesses: room.coopGuesses,
+      messages: room.messages || []
     };
   }
 
@@ -209,6 +214,25 @@ export class GameRoom extends DurableObject {
     try {
       ws.send(JSON.stringify(obj));
     } catch (_) {}
+  }
+
+  sendToSlot(targetSlot, obj, excludeWs = null) {
+    for (const sock of this.ctx.getWebSockets()) {
+      if (excludeWs && sock === excludeWs) continue;
+      try {
+        const m = sock.deserializeAttachment();
+        if (m && m.slot === targetSlot) {
+          this.sendTo(sock, obj);
+        }
+      } catch (_) {}
+    }
+  }
+
+  broadcastAll(obj, excludeWs = null) {
+    for (const sock of this.ctx.getWebSockets()) {
+      if (excludeWs && sock === excludeWs) continue;
+      this.sendTo(sock, obj);
+    }
   }
 
   async fetch(request) {
@@ -271,11 +295,14 @@ export class GameRoom extends DurableObject {
             name: hostName,
             secret: null,
             secretLocked: false,
+            voiceJoined: false,
+            micMuted: false,
             guesses: []
           },
           p2: null
         },
         coopGuesses: [],
+        messages: [],
         scores: { p1: 0, p2: 0, coopWins: 0, draws: 0 }
       };
 
@@ -316,6 +343,8 @@ export class GameRoom extends DurableObject {
           name: sanitizeName(rawName, defaultName),
           secret: null,
           secretLocked: false,
+          voiceJoined: false,
+          micMuted: false,
           guesses: []
         };
       } else {
@@ -679,7 +708,79 @@ export class GameRoom extends DurableObject {
         break;
       }
 
+      case "chat_send": {
+        const now = Date.now();
+        if (now - (meta.lastChatAt || 0) < 350) return;
+        const rawText = typeof msg.text === "string" ? msg.text.trim() : "";
+        if (!rawText) return;
+        meta.lastChatAt = now;
+        ws.serializeAttachment(meta);
+
+        if (!Array.isArray(room.messages)) room.messages = [];
+        const entry = {
+          id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
+          by: slot,
+          byName: player.name,
+          text: rawText.slice(0, 120),
+          at: now
+        };
+        room.messages.push(entry);
+        if (room.messages.length > 50) {
+          room.messages = room.messages.slice(-50);
+        }
+        await this.saveRoom(room);
+        this.broadcastAll({ type: "chat", message: entry });
+        break;
+      }
+
+      case "voice_join": {
+        player.voiceJoined = true;
+        player.micMuted = Boolean(msg.micMuted);
+        await this.saveRoom(room);
+        const label = player.micMuted ? `${player.name} 加入了语音收听` : `${player.name} 开启了语音`;
+        this.broadcastState(room, label);
+        this.sendToSlot(otherSlot, { type: "rtc_peer_joined", slot, micMuted: player.micMuted }, ws);
+        break;
+      }
+
+      case "voice_state": {
+        player.voiceJoined = true;
+        player.micMuted = Boolean(msg.micMuted);
+        await this.saveRoom(room);
+        this.broadcastState(room);
+        break;
+      }
+
+      case "voice_leave": {
+        const wasIn = Boolean(player.voiceJoined);
+        player.voiceJoined = false;
+        player.micMuted = false;
+        await this.saveRoom(room);
+        if (wasIn) {
+          this.sendToSlot(otherSlot, { type: "rtc_peer_left", slot }, ws);
+          this.broadcastState(room, `${player.name} 关闭了语音`);
+        }
+        break;
+      }
+
+      case "rtc_signal": {
+        if (!msg.payload || typeof msg.payload !== "object") return;
+        const raw = JSON.stringify(msg.payload);
+        if (raw.length > 32768) return;
+        this.sendToSlot(otherSlot, {
+          type: "rtc_signal",
+          from: slot,
+          payload: msg.payload
+        }, ws);
+        break;
+      }
+
       case "leave_room": {
+        if (player.voiceJoined) {
+          player.voiceJoined = false;
+          player.micMuted = false;
+          this.sendToSlot(otherSlot, { type: "rtc_peer_left", slot }, ws);
+        }
         if (slot === "p2" && (room.phase === "lobby" || room.phase === "finished")) {
           const leftName = player.name;
           room.players.p2 = null;
@@ -727,25 +828,67 @@ export class GameRoom extends DurableObject {
     }
   }
 
-  async webSocketClose(ws) {
+  async handleDisconnect(ws) {
+    let meta = null;
+    try {
+      meta = ws.deserializeAttachment();
+    } catch (_) {}
     try {
       ws.close();
     } catch (_) {}
     const room = await this.loadRoom();
-    if (room) {
-      this.broadcastState(room, null, ws);
+    if (!room) return;
+
+    if (meta && (meta.slot === "p1" || meta.slot === "p2")) {
+      const online = this.getOnlineSlots(ws);
+      const p = room.players[meta.slot];
+      if (p && !online[meta.slot] && p.voiceJoined) {
+        p.voiceJoined = false;
+        p.micMuted = false;
+        await this.saveRoom(room);
+        const otherSlot = meta.slot === "p1" ? "p2" : "p1";
+        this.sendToSlot(otherSlot, { type: "rtc_peer_left", slot: meta.slot }, ws);
+      }
     }
+    this.broadcastState(room, null, ws);
+  }
+
+  async webSocketClose(ws) {
+    await this.handleDisconnect(ws);
   }
 
   async webSocketError(ws) {
-    try {
-      ws.close();
-    } catch (_) {}
-    const room = await this.loadRoom();
-    if (room) {
-      this.broadcastState(room, null, ws);
-    }
+    await this.handleDisconnect(ws);
   }
+}
+
+const DEFAULT_ICE_SERVERS = [
+  { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.qq.com:3478", "stun:stun.miwifi.com:3478", "stun:stun.l.google.com:19302"] }
+];
+
+async function getIceServers(env) {
+  if (env && env.CF_TURN_TOKEN_ID && env.CF_TURN_API_TOKEN) {
+    try {
+      const res = await fetch(
+        `https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_TOKEN_ID}/credentials/generate-ice-servers`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${env.CF_TURN_API_TOKEN}`,
+            "content-type": "application/json"
+          },
+          body: JSON.stringify({ ttl: 86400 })
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+          return [...data.iceServers, ...DEFAULT_ICE_SERVERS];
+        }
+      }
+    } catch (_) {}
+  }
+  return DEFAULT_ICE_SERVERS;
 }
 
 export default {
@@ -753,7 +896,12 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
-      return jsonResponse({ ok: true, realtime: true });
+      return jsonResponse({ ok: true, realtime: true, voice: true, chat: true });
+    }
+
+    if (url.pathname === "/api/ice" && request.method === "GET") {
+      const iceServers = await getIceServers(env);
+      return jsonResponse({ iceServers });
     }
 
     if (url.pathname === "/api/rooms" && request.method === "POST") {

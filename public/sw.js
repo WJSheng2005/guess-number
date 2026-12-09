@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guess-number-pwa-v2';
+const CACHE_NAME = 'guess-number-pwa-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
